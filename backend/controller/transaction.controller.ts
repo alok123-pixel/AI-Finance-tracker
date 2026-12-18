@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import mongoose, { type Types } from 'mongoose';
 import Category from '../models/Category.model.js';
 import Transaction from '../models/Transaction.model.js';
+import { evaluateBudgetsForTransactions } from '../services/budget.service.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAuditLog } from '../utils/audit.js';
@@ -58,6 +59,14 @@ export const createTransaction = asyncHandler(async (req: Request, res: Response
 
   await transaction.populate('categoryId', 'name type icon color isSystem');
 
+  const triggeredAlerts = await evaluateBudgetsForTransactions(userId, [
+    {
+      date: transaction.date,
+      categoryId: transaction.categoryId,
+      type: transaction.type,
+    },
+  ]);
+
   await recordAuditLog({
     actorId: userId,
     actorRole: user.role,
@@ -71,7 +80,7 @@ export const createTransaction = asyncHandler(async (req: Request, res: Response
   res.status(201).json({
     success: true,
     message: 'Transaction created successfully',
-    data: { transaction },
+    data: { transaction, triggeredAlerts },
   });
 });
 
@@ -160,6 +169,14 @@ export const updateTransaction = asyncHandler(async (req: Request, res: Response
   await transaction.save();
   await transaction.populate('categoryId', 'name type icon color isSystem');
 
+  const triggeredAlerts = await evaluateBudgetsForTransactions(userId, [
+    {
+      date: transaction.date,
+      categoryId: transaction.categoryId,
+      type: transaction.type,
+    },
+  ]);
+
   await recordAuditLog({
     actorId: userId,
     actorRole: user.role,
@@ -173,7 +190,7 @@ export const updateTransaction = asyncHandler(async (req: Request, res: Response
   res.status(200).json({
     success: true,
     message: 'Transaction updated successfully',
-    data: { transaction },
+    data: { transaction, triggeredAlerts },
   });
 });
 

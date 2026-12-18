@@ -2,6 +2,8 @@ import type { Types } from 'mongoose';
 import nodemailer, { type Transporter } from 'nodemailer';
 import EmailLog from '../../models/EmailLog.model.js';
 import type { IUserDocument } from '../../models/User.model.js';
+import { buildBudgetAlertEmail } from './templates/budgetAlert.template.js';
+import { buildMonthlySummaryEmail } from './templates/monthlySummary.template.js';
 import { buildPasswordResetEmail } from './templates/passwordReset.template.js';
 import { buildVerificationEmail } from './templates/verification.template.js';
 
@@ -176,6 +178,78 @@ export async function sendPasswordResetEmail({
     userId: user._id as Types.ObjectId,
     to: user.email,
     templateName: 'password_reset',
+    ...content,
+  });
+}
+
+export async function sendBudgetAlertEmail({
+  user,
+  budgetLabel,
+  monthLabel,
+  threshold,
+  spentAmount,
+  limitAmount,
+  percentageUsed,
+}: {
+  user: Pick<IUserDocument, '_id' | 'name' | 'email' | 'currency'>;
+  budgetLabel: string;
+  monthLabel: string;
+  threshold: number;
+  spentAmount: number;
+  limitAmount: number;
+  percentageUsed: number;
+}): Promise<SendEmailResult> {
+  const content = buildBudgetAlertEmail({
+    name: user.name,
+    budgetLabel,
+    monthLabel,
+    threshold,
+    spentAmount,
+    limitAmount,
+    percentageUsed,
+    currency: user.currency || 'USD',
+  });
+
+  return sendEmail({
+    userId: user._id as Types.ObjectId,
+    to: user.email,
+    templateName: 'budget_threshold_alert',
+    ...content,
+  });
+}
+
+export async function sendMonthlySummaryEmail({
+  user,
+  monthLabel,
+  totalIncome,
+  totalExpense,
+  netSavings,
+  savingsRate,
+  topCategories,
+}: {
+  user: Pick<IUserDocument, '_id' | 'name' | 'email' | 'currency'>;
+  monthLabel: string;
+  totalIncome: number;
+  totalExpense: number;
+  netSavings: number;
+  savingsRate: number;
+  topCategories: Array<{ name: string; total: number; percentage: number }>;
+}): Promise<SendEmailResult> {
+  const content = buildMonthlySummaryEmail({
+    name: user.name,
+    monthLabel,
+    currency: user.currency || 'USD',
+    totalIncome,
+    totalExpense,
+    netSavings,
+    savingsRate,
+    topCategories,
+  });
+
+  return sendEmail({
+    userId: user._id as Types.ObjectId,
+    to: user.email,
+    templateName: 'monthly_financial_summary',
     ...content,
   });
 }

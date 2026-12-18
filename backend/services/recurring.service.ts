@@ -4,6 +4,7 @@ import RecurringRule, {
   type RecurringFrequency,
 } from '../models/RecurringRule.model.js';
 import Transaction from '../models/Transaction.model.js';
+import { evaluateBudgetsForTransactions } from './budget.service.js';
 import { roundMoney } from '../utils/money.js';
 
 const MAX_OCCURRENCES_PER_TICK = 24;
@@ -103,6 +104,13 @@ export async function processDueRecurringRules(options?: {
   let processedRules = 0;
   let createdTransactions = 0;
   let deduplicatedSkips = 0;
+  const createdByUser = new Map<
+    string,
+    {
+      userId: Types.ObjectId;
+      entries: Array<{ date: Date; categoryId: Types.ObjectId; type: 'income' | 'expense' }>;
+    }
+  >();
 
   for (const rule of dueRules) {
     processedRules += 1;
@@ -136,6 +144,19 @@ export async function processDueRecurringRules(options?: {
           recurringPeriodKey: periodKey,
         });
         createdTransactions += 1;
+        if (rule.type === 'expense') {
+          const uidKey = String(rule.userId);
+          const bucket = createdByUser.get(uidKey) || {
+            userId: rule.userId,
+            entries: [],
+          };
+          bucket.entries.push({
+            date: cursorDate,
+            categoryId: rule.categoryId,
+            type: rule.type,
+          });
+          createdByUser.set(uidKey, bucket);
+        }
       } catch (err: unknown) {
         const mongoErr = err as { code?: number };
         if (mongoErr?.code === 11000) {
@@ -160,6 +181,10 @@ export async function processDueRecurringRules(options?: {
     }
 
     await rule.save();
+  }
+
+  for (const bucket of createdByUser.values()) {
+    await evaluateBudgetsForTransactions(bucket.userId, bucket.entries);
   }
 
   return { processedRules, createdTransactions, deduplicatedSkips };

@@ -10,6 +10,7 @@ import Transaction, {
   type PaymentMethod,
   type TransactionType,
 } from '../models/Transaction.model.js';
+import { evaluateBudgetsForTransactions } from '../services/budget.service.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAuditLog } from '../utils/audit.js';
@@ -170,9 +171,19 @@ export const importTransactionsCsv = asyncHandler(
     });
 
     let importedCount = 0;
+    let triggeredAlerts: Awaited<ReturnType<typeof evaluateBudgetsForTransactions>> = [];
     if (validDocs.length > 0) {
       const inserted = await Transaction.insertMany(validDocs);
       importedCount = inserted.length;
+
+      triggeredAlerts = await evaluateBudgetsForTransactions(
+        userId,
+        inserted.map((tx) => ({
+          date: tx.date,
+          categoryId: tx.categoryId,
+          type: tx.type,
+        }))
+      );
 
       await recordAuditLog({
         actorId: userId,
@@ -196,6 +207,7 @@ export const importTransactionsCsv = asyncHandler(
         importedCount,
         skippedCount: rowErrors.length,
         errors: rowErrors,
+        triggeredAlerts,
       },
     });
   }
