@@ -8,14 +8,9 @@ import express, { type Request, type Response } from 'express';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
 import connectDB, { disconnectDB } from './config/db.js';
-import { startScheduledJobs, stopScheduledJobs } from './jobs/recurring.job.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import authRoutes from './routes/auth.routes.js';
-import categoryRoutes from './routes/category.routes.js';
-import recurringRoutes from './routes/recurring.routes.js';
-import transactionRoutes from './routes/transaction.routes.js';
 import userRoutes from './routes/user.routes.js';
-import { ensureDefaultCategories } from './utils/seedCategories.js';
 
 const localEnvPath = fileURLToPath(new URL('./.env', import.meta.url));
 const parentEnvPath = fileURLToPath(new URL('../.env', import.meta.url));
@@ -57,9 +52,6 @@ app.get('/health', (_req: Request, res: Response) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
-app.use('/api/categories', categoryRoutes);
-app.use('/api/transactions', transactionRoutes);
-app.use('/api/recurring', recurringRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
@@ -69,8 +61,6 @@ const httpServer = http.createServer(app);
 const startServer = async (): Promise<void> => {
   try {
     await connectDB();
-    await ensureDefaultCategories();
-    startScheduledJobs();
 
     httpServer.listen(PORT, () => {
       console.log(`Server is running on localhost:${PORT}`);
@@ -78,7 +68,6 @@ const startServer = async (): Promise<void> => {
 
     const shutdown = async (signal: string) => {
       console.log(`${signal} received. Shutting down gracefully...`);
-      stopScheduledJobs();
       httpServer.close(async () => {
         await disconnectDB();
         process.exit(0);
@@ -103,4 +92,6 @@ if (isDirectRun) {
 }
 
 export { app, httpServer, startServer };
+
+
 
