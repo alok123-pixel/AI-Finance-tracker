@@ -1,11 +1,17 @@
+import type { Request, Response } from 'express';
+import type { Types } from 'mongoose';
 import RefreshToken from '../models/RefreshToken.model.js';
 import User from '../models/User.model.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAuditLog } from '../utils/audit.js';
 import { comparePassword, hashPassword } from '../utils/password.js';
+import type {
+  ChangePasswordInput,
+  UpdateProfileInput,
+} from '../validators/user.validator.js';
 
-export const getMyProfile = asyncHandler(async (req, res) => {
+export const getMyProfile = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json({
     success: true,
     data: {
@@ -14,32 +20,37 @@ export const getMyProfile = asyncHandler(async (req, res) => {
   });
 });
 
-export const updateMyProfile = asyncHandler(async (req, res) => {
-  const { name, currency, phone, notificationPrefs } = req.body;
+export const updateMyProfile = asyncHandler(async (req: Request, res: Response) => {
+  const currentUser = req.user!;
+  const { name, currency, phone, notificationPrefs } = req.body as UpdateProfileInput;
 
-  const updates = {};
+  const updates: Record<string, unknown> = {};
   if (name !== undefined) updates.name = name;
   if (currency !== undefined) updates.currency = currency;
   if (phone !== undefined) updates.phone = phone;
   if (notificationPrefs !== undefined) {
     updates.notificationPrefs = {
-      ...(req.user.notificationPrefs?.toObject?.() || req.user.notificationPrefs || {}),
+      emailBudgetAlerts: currentUser.notificationPrefs?.emailBudgetAlerts ?? true,
+      emailMonthlySummary: currentUser.notificationPrefs?.emailMonthlySummary ?? true,
+      realtimeAlerts: currentUser.notificationPrefs?.realtimeAlerts ?? true,
       ...notificationPrefs,
     };
   }
 
   const updatedUser = await User.findByIdAndUpdate(
-    req.user._id,
+    currentUser._id,
     { $set: updates },
     { new: true, runValidators: true }
-  ).select('_id name email role status isEmailVerified currency phone notificationPrefs lastLoginAt');
+  ).select(
+    '_id name email role status isEmailVerified currency phone notificationPrefs lastLoginAt'
+  );
 
   await recordAuditLog({
-    actorId: req.user._id,
-    actorRole: req.user.role,
+    actorId: currentUser._id as Types.ObjectId,
+    actorRole: currentUser.role,
     action: 'PROFILE_UPDATED',
     targetType: 'User',
-    targetId: req.user._id,
+    targetId: currentUser._id as Types.ObjectId,
     metadata: { updatedFields: Object.keys(updates) },
     ip: req.ip,
   });
@@ -51,10 +62,11 @@ export const updateMyProfile = asyncHandler(async (req, res) => {
   });
 });
 
-export const changeMyPassword = asyncHandler(async (req, res) => {
-  const { currentPassword, newPassword } = req.body;
+export const changeMyPassword = asyncHandler(async (req: Request, res: Response) => {
+  const currentUser = req.user!;
+  const { currentPassword, newPassword } = req.body as ChangePasswordInput;
 
-  const user = await User.findById(req.user._id).select('+passwordHash');
+  const user = await User.findById(currentUser._id).select('+passwordHash');
   if (!user || !(await comparePassword(currentPassword, user.passwordHash))) {
     throw new AppError('Current password is incorrect', 400);
   }
@@ -68,11 +80,11 @@ export const changeMyPassword = asyncHandler(async (req, res) => {
   );
 
   await recordAuditLog({
-    actorId: user._id,
+    actorId: user._id as Types.ObjectId,
     actorRole: user.role,
     action: 'PASSWORD_CHANGED',
     targetType: 'User',
-    targetId: user._id,
+    targetId: user._id as Types.ObjectId,
     ip: req.ip,
   });
 

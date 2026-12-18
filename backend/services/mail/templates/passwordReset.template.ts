@@ -1,6 +1,17 @@
 import { escapeHtml, renderBaseLayout } from './baseLayout.js';
+import type { RenderedEmailContent } from './verification.template.js';
 
-export function buildPasswordResetEmail({ name, resetUrl, expiresInMinutes = 15 }) {
+export interface PasswordResetEmailInput {
+  name: string;
+  resetUrl: string;
+  expiresInMinutes?: number;
+}
+
+export function buildPasswordResetEmail({
+  name,
+  resetUrl,
+  expiresInMinutes = 15,
+}: PasswordResetEmailInput): RenderedEmailContent {
   const safeName = escapeHtml(name);
   const safeUrl = escapeHtml(resetUrl);
 

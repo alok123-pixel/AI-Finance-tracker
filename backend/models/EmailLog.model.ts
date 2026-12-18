@@ -1,8 +1,25 @@
-import mongoose from 'mongoose';
+import mongoose, { type Document, type Model, type Types } from 'mongoose';
 
-export const EMAIL_STATUSES = ['pending', 'sent', 'failed'];
+export const EMAIL_STATUSES = ['pending', 'sent', 'failed'] as const;
+export type EmailStatus = (typeof EMAIL_STATUSES)[number];
 
-const emailLogSchema = new mongoose.Schema(
+export interface IEmailLog {
+  userId?: Types.ObjectId;
+  to: string;
+  subject: string;
+  templateName: string;
+  status: EmailStatus;
+  providerMessageId?: string;
+  errorMessage?: string;
+  attempts: number;
+  sentAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IEmailLogDocument extends IEmailLog, Document {}
+
+const emailLogSchema = new mongoose.Schema<IEmailLogDocument>(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -55,5 +72,8 @@ const emailLogSchema = new mongoose.Schema(
 
 emailLogSchema.index({ status: 1, createdAt: -1 });
 
-const EmailLog = mongoose.model('EmailLog', emailLogSchema);
+const EmailLog: Model<IEmailLogDocument> = mongoose.model<IEmailLogDocument>(
+  'EmailLog',
+  emailLogSchema
+);
 export default EmailLog;

@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-const connectDB = async () => {
+const connectDB = async (): Promise<void> => {
   const mongodbURI = process.env.MONGO_URI;
   const projectName = 'AI-Finance-tracker';
 
@@ -16,14 +16,14 @@ const connectDB = async () => {
     console.log('Database connected successfully');
   });
 
-  mongoose.connection.on('error', (err) => {
+  mongoose.connection.on('error', (err: Error) => {
     console.error('MongoDB connection error:', err.message);
   });
 
   await mongoose.connect(mongodbURI, { dbName: projectName });
 };
 
-export const disconnectDB = async () => {
+export const disconnectDB = async (): Promise<void> => {
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect();
     console.log('Database disconnected');

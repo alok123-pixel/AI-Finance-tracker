@@ -1,6 +1,24 @@
 import { escapeHtml, renderBaseLayout } from './baseLayout.js';
 
-export function buildVerificationEmail({ name, otp, verifyUrl, expiresInMinutes = 15 }) {
+export interface VerificationEmailInput {
+  name: string;
+  otp: string;
+  verifyUrl: string;
+  expiresInMinutes?: number;
+}
+
+export interface RenderedEmailContent {
+  subject: string;
+  html: string;
+  text: string;
+}
+
+export function buildVerificationEmail({
+  name,
+  otp,
+  verifyUrl,
+  expiresInMinutes = 15,
+}: VerificationEmailInput): RenderedEmailContent {
   const safeName = escapeHtml(name);
   const safeOtp = escapeHtml(otp);
   const safeUrl = escapeHtml(verifyUrl);

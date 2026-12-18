@@ -1,21 +1,51 @@
-import nodemailer from 'nodemailer';
+import type { Types } from 'mongoose';
+import nodemailer, { type Transporter } from 'nodemailer';
 import EmailLog from '../../models/EmailLog.model.js';
+import type { IUserDocument } from '../../models/User.model.js';
 import { buildPasswordResetEmail } from './templates/passwordReset.template.js';
 import { buildVerificationEmail } from './templates/verification.template.js';
 
-let cachedTransporter = null;
+let cachedTransporter: Transporter | null = null;
 
-function getSmtpConfig() {
+interface SmtpConfig {
+  host?: string;
+  port: number;
+  user?: string;
+  pass?: string;
+  from?: string;
+}
+
+export interface SendEmailInput {
+  userId?: Types.ObjectId | string;
+  to: string;
+  subject: string;
+  html: string;
+  text?: string;
+  templateName: string;
+}
+
+export interface SendEmailResult {
+  sent: boolean;
+  logId: Types.ObjectId;
+  messageId?: string;
+  error?: string;
+}
+
+function getSmtpConfig(): SmtpConfig {
   const host = process.env.SMTP_HOST?.trim();
-  const port = Number(process.env.SMTP_PORT );
+  const port = Number(process.env.SMTP_PORT || 587);
   const user = process.env.SMTP_USER?.trim();
   const pass = process.env.SMTP_PASS?.trim();
-  const from = process.env.SMTP_FROM?.trim();
+  const rawFrom = process.env.SMTP_FROM?.trim();
+
+  // Never send from placeholder example.com when an authenticated SMTP_USER exists
+  const isPlaceholderFrom = !rawFrom || rawFrom.toLowerCase().includes('example.com');
+  const from = isPlaceholderFrom && user ? `"AI Finance Tracker" <${user}>` : rawFrom;
 
   return { host, port, user, pass, from };
 }
 
-function getTransporter() {
+function getTransporter(): Transporter | null {
   const { host, port, user, pass } = getSmtpConfig();
   if (!host || !user || !pass) {
     return null;
@@ -33,10 +63,10 @@ function getTransporter() {
   return cachedTransporter;
 }
 
-function sanitizeErrorMessage(err) {
-  const msg = String(err?.message || 'Unknown mail provider error');
+function sanitizeErrorMessage(err: unknown): string {
+  const rawMsg = err instanceof Error ? err.message : 'Unknown mail provider error';
   const { user, pass } = getSmtpConfig();
-  let safe = msg;
+  let safe = rawMsg;
   if (pass) safe = safe.replaceAll(pass, '[REDACTED]');
   if (user) safe = safe.replaceAll(user, '[REDACTED]');
   return safe.slice(0, 480);
@@ -46,7 +76,14 @@ function sanitizeErrorMessage(err) {
  * Reusable email sender that persists delivery attempts in EmailLog
  * and handles provider/configuration failures safely without leaking secrets.
  */
-export async function sendEmail({ userId, to, subject, html, text, templateName }) {
+export async function sendEmail({
+  userId,
+  to,
+  subject,
+  html,
+  text,
+  templateName,
+}: SendEmailInput): Promise<SendEmailResult> {
   const { from } = getSmtpConfig();
 
   const logEntry = await EmailLog.create({
@@ -66,7 +103,7 @@ export async function sendEmail({ userId, to, subject, html, text, templateName 
       errorMessage: reason,
     });
     console.warn(`[MAIL] Delivery skipped for template "${templateName}": ${reason}`);
-    return { sent: false, logId: logEntry._id, error: reason };
+    return { sent: false, logId: logEntry._id as Types.ObjectId, error: reason };
   }
 
   try {
@@ -84,7 +121,11 @@ export async function sendEmail({ userId, to, subject, html, text, templateName 
       sentAt: new Date(),
     });
 
-    return { sent: true, logId: logEntry._id, messageId: info.messageId };
+    return {
+      sent: true,
+      logId: logEntry._id as Types.ObjectId,
+      messageId: info.messageId,
+    };
   } catch (err) {
     const safeMessage = sanitizeErrorMessage(err);
     await EmailLog.findByIdAndUpdate(logEntry._id, {
@@ -92,11 +133,19 @@ export async function sendEmail({ userId, to, subject, html, text, templateName 
       errorMessage: safeMessage,
     });
     console.error(`[MAIL] Failed to send template "${templateName}": ${safeMessage}`);
-    return { sent: false, logId: logEntry._id, error: safeMessage };
+    return { sent: false, logId: logEntry._id as Types.ObjectId, error: safeMessage };
   }
 }
 
-export async function sendVerificationEmail({ user, otp, verifyUrl }) {
+export async function sendVerificationEmail({
+  user,
+  otp,
+  verifyUrl,
+}: {
+  user: Pick<IUserDocument, '_id' | 'name' | 'email'>;
+  otp: string;
+  verifyUrl: string;
+}): Promise<SendEmailResult> {
   const content = buildVerificationEmail({
     name: user.name,
     otp,
@@ -104,21 +153,27 @@ export async function sendVerificationEmail({ user, otp, verifyUrl }) {
   });
 
   return sendEmail({
-    userId: user._id,
+    userId: user._id as Types.ObjectId,
     to: user.email,
     templateName: 'account_verification',
     ...content,
   });
 }
 
-export async function sendPasswordResetEmail({ user, resetUrl }) {
+export async function sendPasswordResetEmail({
+  user,
+  resetUrl,
+}: {
+  user: Pick<IUserDocument, '_id' | 'name' | 'email'>;
+  resetUrl: string;
+}): Promise<SendEmailResult> {
   const content = buildPasswordResetEmail({
     name: user.name,
     resetUrl,
   });
 
   return sendEmail({
-    userId: user._id,
+    userId: user._id as Types.ObjectId,
     to: user.email,
     templateName: 'password_reset',
     ...content,

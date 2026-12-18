@@ -70,3 +70,9 @@ export const resetPasswordSchema = {
     newPassword: passwordSchema,
   }),
 };
+
+export type RegisterInput = z.infer<typeof registerSchema.body>;
+export type VerifyEmailInput = z.infer<typeof verifyEmailSchema.body>;
+export type VerifyEmailQueryInput = z.infer<typeof verifyEmailQuerySchema.query>;
+export type LoginInput = z.infer<typeof loginSchema.body>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema.body>;

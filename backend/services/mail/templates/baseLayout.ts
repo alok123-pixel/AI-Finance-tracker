@@ -1,4 +1,4 @@
-export function escapeHtml(value) {
+export function escapeHtml(value: unknown): string {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -7,10 +7,20 @@ export function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+export interface BaseLayoutInput {
+  title: string;
+  previewText?: string;
+  bodyHtml: string;
+}
+
 /**
  * Shared responsive HTML wrapper for all transactional and notification emails.
  */
-export function renderBaseLayout({ title, previewText, bodyHtml }) {
+export function renderBaseLayout({
+  title,
+  previewText,
+  bodyHtml,
+}: BaseLayoutInput): string {
   const safeTitle = escapeHtml(title);
   const safePreview = escapeHtml(previewText || title);
 

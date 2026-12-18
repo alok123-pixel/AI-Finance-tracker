@@ -1,9 +1,40 @@
-import mongoose from 'mongoose';
+import mongoose, { type Document, type Model } from 'mongoose';
 
-export const USER_ROLES = ['user', 'admin'];
-export const USER_STATUSES = ['active', 'deactivated', 'restricted'];
+export const USER_ROLES = ['user', 'admin'] as const;
+export const USER_STATUSES = ['active', 'deactivated', 'restricted'] as const;
 
-const userSchema = new mongoose.Schema(
+export type UserRole = (typeof USER_ROLES)[number];
+export type UserStatus = (typeof USER_STATUSES)[number];
+
+export interface INotificationPrefs {
+  emailBudgetAlerts: boolean;
+  emailMonthlySummary: boolean;
+  realtimeAlerts: boolean;
+}
+
+export interface IUser {
+  name: string;
+  email: string;
+  passwordHash: string;
+  role: UserRole;
+  status: UserStatus;
+  isEmailVerified: boolean;
+  emailVerificationTokenHash?: string;
+  emailVerificationOtpHash?: string;
+  emailVerificationExpiresAt?: Date;
+  passwordResetTokenHash?: string;
+  passwordResetExpiresAt?: Date;
+  currency: string;
+  phone?: string;
+  notificationPrefs: INotificationPrefs;
+  lastLoginAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IUserDocument extends IUser, Document {}
+
+const userSchema = new mongoose.Schema<IUserDocument>(
   {
     name: {
       type: String,
@@ -89,5 +120,5 @@ const userSchema = new mongoose.Schema(
 userSchema.index({ role: 1, status: 1 });
 userSchema.index({ createdAt: -1 });
 
-const User = mongoose.model('User', userSchema);
+const User: Model<IUserDocument> = mongoose.model<IUserDocument>('User', userSchema);
 export default User;

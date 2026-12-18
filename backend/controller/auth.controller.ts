@@ -1,5 +1,7 @@
+import type { Request, Response } from 'express';
+import type { Types } from 'mongoose';
 import RefreshToken from '../models/RefreshToken.model.js';
-import User from '../models/User.model.js';
+import User, { type IUserDocument } from '../models/User.model.js';
 import {
   sendPasswordResetEmail,
   sendVerificationEmail,
@@ -12,6 +14,7 @@ import {
   signAccessToken,
   signRefreshToken,
   verifyRefreshToken,
+  type RefreshTokenPayload,
 } from '../utils/jwt.js';
 import {
   comparePassword,
@@ -20,11 +23,18 @@ import {
   hashPassword,
   hashToken,
 } from '../utils/password.js';
+import type {
+  LoginInput,
+  RegisterInput,
+  ResetPasswordInput,
+  VerifyEmailInput,
+  VerifyEmailQueryInput,
+} from '../validators/auth.validator.js';
 
 const VERIFICATION_TTL_MS = 15 * 60 * 1000;
 const PASSWORD_RESET_TTL_MS = 15 * 60 * 1000;
 
-function formatUserResponse(user) {
+function formatUserResponse(user: IUserDocument) {
   return {
     id: user._id,
     name: user.name,
@@ -39,17 +49,17 @@ function formatUserResponse(user) {
   };
 }
 
-function buildVerifyUrl(rawToken) {
+function buildVerifyUrl(rawToken: string): string {
   const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
   return `${clientUrl}/verify-email?token=${encodeURIComponent(rawToken)}`;
 }
 
-function buildResetUrl(rawToken) {
+function buildResetUrl(rawToken: string): string {
   const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
   return `${clientUrl}/reset-password?token=${encodeURIComponent(rawToken)}`;
 }
 
-async function createVerificationChallenge(user) {
+async function createVerificationChallenge(user: IUserDocument) {
   const otp = generateOtp(6);
   const rawToken = generateRandomToken(32);
 
@@ -61,7 +71,7 @@ async function createVerificationChallenge(user) {
   return { otp, rawToken };
 }
 
-async function issueSessionTokens(user, req) {
+async function issueSessionTokens(user: IUserDocument, req: Request) {
   const tokenId = generateRandomToken(16);
   const accessToken = signAccessToken(user);
   const refreshToken = signRefreshToken(user, tokenId);
@@ -77,9 +87,12 @@ async function issueSessionTokens(user, req) {
   return { accessToken, refreshToken };
 }
 
-async function verifyUserEmailInternal({ email, otp, token }, ip) {
+async function verifyUserEmailInternal(
+  { email, otp, token }: VerifyEmailInput,
+  ip?: string
+): Promise<IUserDocument> {
   const now = new Date();
-  let user = null;
+  let user: IUserDocument | null = null;
 
   if (token) {
     user = await User.findOne({
@@ -105,19 +118,19 @@ async function verifyUserEmailInternal({ email, otp, token }, ip) {
   await user.save();
 
   await recordAuditLog({
-    actorId: user._id,
+    actorId: user._id as Types.ObjectId,
     actorRole: user.role,
     action: 'EMAIL_VERIFIED',
     targetType: 'User',
-    targetId: user._id,
+    targetId: user._id as Types.ObjectId,
     ip,
   });
 
   return user;
 }
 
-export const register = asyncHandler(async (req, res) => {
-  const { name, email, password, currency } = req.body;
+export const register = asyncHandler(async (req: Request, res: Response) => {
+  const { name, email, password, currency } = req.body as RegisterInput;
 
   const existing = await User.findOne({ email });
   if (existing) {
@@ -140,11 +153,11 @@ export const register = asyncHandler(async (req, res) => {
   });
 
   await recordAuditLog({
-    actorId: user._id,
+    actorId: user._id as Types.ObjectId,
     actorRole: user.role,
     action: 'USER_REGISTERED',
     targetType: 'User',
-    targetId: user._id,
+    targetId: user._id as Types.ObjectId,
     metadata: { emailSent: emailResult.sent },
     ip: req.ip,
   });
@@ -160,8 +173,8 @@ export const register = asyncHandler(async (req, res) => {
   });
 });
 
-export const verifyEmail = asyncHandler(async (req, res) => {
-  const user = await verifyUserEmailInternal(req.body, req.ip);
+export const verifyEmail = asyncHandler(async (req: Request, res: Response) => {
+  const user = await verifyUserEmailInternal(req.body as VerifyEmailInput, req.ip);
 
   res.status(200).json({
     success: true,
@@ -170,8 +183,8 @@ export const verifyEmail = asyncHandler(async (req, res) => {
   });
 });
 
-export const verifyEmailByQuery = asyncHandler(async (req, res) => {
-  const { token } = req.validated.query;
+export const verifyEmailByQuery = asyncHandler(async (req: Request, res: Response) => {
+  const { token } = req.validated?.query as VerifyEmailQueryInput;
   const user = await verifyUserEmailInternal({ token }, req.ip);
 
   res.status(200).json({
@@ -181,8 +194,8 @@ export const verifyEmailByQuery = asyncHandler(async (req, res) => {
   });
 });
 
-export const resendVerification = asyncHandler(async (req, res) => {
-  const { email } = req.body;
+export const resendVerification = asyncHandler(async (req: Request, res: Response) => {
+  const { email } = req.body as { email: string };
   const user = await User.findOne({ email });
 
   if (user && !user.isEmailVerified && user.status === 'active') {
@@ -201,8 +214,8 @@ export const resendVerification = asyncHandler(async (req, res) => {
   });
 });
 
-export const login = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
+export const login = asyncHandler(async (req: Request, res: Response) => {
+  const { email, password } = req.body as LoginInput;
 
   const user = await User.findOne({ email }).select('+passwordHash');
   if (!user || !(await comparePassword(password, user.passwordHash))) {
@@ -223,11 +236,11 @@ export const login = asyncHandler(async (req, res) => {
   const tokens = await issueSessionTokens(user, req);
 
   await recordAuditLog({
-    actorId: user._id,
+    actorId: user._id as Types.ObjectId,
     actorRole: user.role,
     action: 'USER_LOGIN',
     targetType: 'User',
-    targetId: user._id,
+    targetId: user._id as Types.ObjectId,
     ip: req.ip,
   });
 
@@ -241,10 +254,10 @@ export const login = asyncHandler(async (req, res) => {
   });
 });
 
-export const refreshSession = asyncHandler(async (req, res) => {
-  const { refreshToken } = req.body;
+export const refreshSession = asyncHandler(async (req: Request, res: Response) => {
+  const { refreshToken } = req.body as { refreshToken: string };
 
-  let decoded;
+  let decoded: RefreshTokenPayload;
   try {
     decoded = verifyRefreshToken(refreshToken);
   } catch {
@@ -287,8 +300,8 @@ export const refreshSession = asyncHandler(async (req, res) => {
   });
 });
 
-export const logout = asyncHandler(async (req, res) => {
-  const { refreshToken } = req.body;
+export const logout = asyncHandler(async (req: Request, res: Response) => {
+  const { refreshToken } = req.body as { refreshToken: string };
 
   await RefreshToken.findOneAndUpdate(
     { tokenHash: hashToken(refreshToken), revokedAt: null },
@@ -301,8 +314,8 @@ export const logout = asyncHandler(async (req, res) => {
   });
 });
 
-export const forgotPassword = asyncHandler(async (req, res) => {
-  const { email } = req.body;
+export const forgotPassword = asyncHandler(async (req: Request, res: Response) => {
+  const { email } = req.body as { email: string };
   const user = await User.findOne({ email });
 
   if (user && user.status === 'active') {
@@ -317,11 +330,11 @@ export const forgotPassword = asyncHandler(async (req, res) => {
     });
 
     await recordAuditLog({
-      actorId: user._id,
+      actorId: user._id as Types.ObjectId,
       actorRole: user.role,
       action: 'PASSWORD_RESET_REQUESTED',
       targetType: 'User',
-      targetId: user._id,
+      targetId: user._id as Types.ObjectId,
       ip: req.ip,
     });
   }
@@ -332,8 +345,8 @@ export const forgotPassword = asyncHandler(async (req, res) => {
   });
 });
 
-export const resetPassword = asyncHandler(async (req, res) => {
-  const { token, newPassword } = req.body;
+export const resetPassword = asyncHandler(async (req: Request, res: Response) => {
+  const { token, newPassword } = req.body as ResetPasswordInput;
 
   const user = await User.findOne({
     passwordResetTokenHash: hashToken(token),
@@ -356,11 +369,11 @@ export const resetPassword = asyncHandler(async (req, res) => {
   );
 
   await recordAuditLog({
-    actorId: user._id,
+    actorId: user._id as Types.ObjectId,
     actorRole: user.role,
     action: 'PASSWORD_RESET_COMPLETED',
     targetType: 'User',
-    targetId: user._id,
+    targetId: user._id as Types.ObjectId,
     ip: req.ip,
   });
 

@@ -1,16 +1,25 @@
+import fs from 'node:fs';
 import http from 'node:http';
+import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import express from 'express';
+import express, { type Request, type Response } from 'express';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
 import connectDB, { disconnectDB } from './config/db.js';
+import { startScheduledJobs, stopScheduledJobs } from './jobs/recurring.job.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import authRoutes from './routes/auth.routes.js';
+import categoryRoutes from './routes/category.routes.js';
+import recurringRoutes from './routes/recurring.routes.js';
+import transactionRoutes from './routes/transaction.routes.js';
 import userRoutes from './routes/user.routes.js';
+import { ensureDefaultCategories } from './utils/seedCategories.js';
 
-dotenv.config({ path: fileURLToPath(new URL('./.env', import.meta.url)) });
+const localEnvPath = fileURLToPath(new URL('./.env', import.meta.url));
+const parentEnvPath = fileURLToPath(new URL('../.env', import.meta.url));
+dotenv.config({ path: fs.existsSync(localEnvPath) ? localEnvPath : parentEnvPath });
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -25,12 +34,12 @@ app.use(
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-app.get('/', (_req, res) => {
+app.get('/', (_req: Request, res: Response) => {
   res.send('Hello from server');
 });
 
-app.get('/health', (_req, res) => {
-  const dbStateMap = {
+app.get('/health', (_req: Request, res: Response) => {
+  const dbStateMap: Record<number, string> = {
     0: 'disconnected',
     1: 'connected',
     2: 'connecting',
@@ -48,22 +57,28 @@ app.get('/health', (_req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/transactions', transactionRoutes);
+app.use('/api/recurring', recurringRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
 
 const httpServer = http.createServer(app);
 
-const startServer = async () => {
+const startServer = async (): Promise<void> => {
   try {
     await connectDB();
+    await ensureDefaultCategories();
+    startScheduledJobs();
 
     httpServer.listen(PORT, () => {
       console.log(`Server is running on localhost:${PORT}`);
     });
 
-    const shutdown = async (signal) => {
+    const shutdown = async (signal: string) => {
       console.log(`${signal} received. Shutting down gracefully...`);
+      stopScheduledJobs();
       httpServer.close(async () => {
         await disconnectDB();
         process.exit(0);
@@ -73,16 +88,19 @@ const startServer = async () => {
     process.on('SIGINT', () => shutdown('SIGINT'));
     process.on('SIGTERM', () => shutdown('SIGTERM'));
   } catch (err) {
-    console.error('Failed to start server:', err.message);
+    const message = err instanceof Error ? err.message : String(err);
+    console.error('Failed to start server:', message);
     process.exit(1);
   }
 };
 
 const isDirectRun =
-  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+  Boolean(process.argv[1]) &&
+  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 
 if (isDirectRun) {
   startServer();
 }
 
 export { app, httpServer, startServer };
+

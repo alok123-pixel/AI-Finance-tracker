@@ -30,3 +30,6 @@ export const changePasswordSchema = {
       .regex(/\d/, 'New password must contain at least one number'),
   }),
 };
+
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema.body>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema.body>;

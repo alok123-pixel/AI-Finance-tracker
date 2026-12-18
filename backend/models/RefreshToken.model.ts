@@ -1,6 +1,20 @@
-import mongoose from 'mongoose';
+import mongoose, { type Document, type Model, type Types } from 'mongoose';
 
-const refreshTokenSchema = new mongoose.Schema(
+export interface IRefreshToken {
+  userId: Types.ObjectId;
+  tokenHash: string;
+  expiresAt: Date;
+  revokedAt: Date | null;
+  replacedByTokenHash: string | null;
+  userAgent?: string;
+  ip?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IRefreshTokenDocument extends IRefreshToken, Document {}
+
+const refreshTokenSchema = new mongoose.Schema<IRefreshTokenDocument>(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -42,5 +56,8 @@ const refreshTokenSchema = new mongoose.Schema(
 refreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 refreshTokenSchema.index({ userId: 1, revokedAt: 1 });
 
-const RefreshToken = mongoose.model('RefreshToken', refreshTokenSchema);
+const RefreshToken: Model<IRefreshTokenDocument> = mongoose.model<IRefreshTokenDocument>(
+  'RefreshToken',
+  refreshTokenSchema
+);
 export default RefreshToken;

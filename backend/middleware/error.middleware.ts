@@ -1,10 +1,19 @@
+import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
+import multer from 'multer';
 import { ZodError } from 'zod';
+
+interface ErrorWithMetadata extends Error {
+  statusCode?: number;
+  details?: unknown;
+  code?: number | string;
+  keyPattern?: Record<string, unknown>;
+}
 
 /**
  * Fallback 404 handler for unmatched routes.
  */
-export const notFoundHandler = (req, res) => {
+export const notFoundHandler = (req: Request, res: Response): void => {
   res.status(404).json({
     success: false,
     message: `Route not found: ${req.method} ${req.originalUrl}`,
@@ -14,12 +23,23 @@ export const notFoundHandler = (req, res) => {
 /**
  * Centralized Express error handler.
  */
-export const errorHandler = (err, req, res, _next) => {
+export const errorHandler = (
+  err: ErrorWithMetadata,
+  req: Request,
+  res: Response,
+  _next: NextFunction
+): void => {
   let statusCode = err.statusCode || 500;
   let message = err.message || 'Internal server error';
   let details = err.details;
 
-  if (err instanceof ZodError) {
+  if (err instanceof multer.MulterError) {
+    statusCode = 400;
+    message =
+      err.code === 'LIMIT_FILE_SIZE'
+        ? 'Uploaded file exceeds the maximum 2MB limit'
+        : err.message;
+  } else if (err instanceof ZodError) {
     statusCode = 400;
     message = 'Validation failed';
     details = err.issues.map((issue) => ({
@@ -46,7 +66,12 @@ export const errorHandler = (err, req, res, _next) => {
     console.error(`[ERROR] ${req.method} ${req.originalUrl}:`, err.message);
   }
 
-  const payload = {
+  const payload: {
+    success: false;
+    message: string;
+    details?: unknown;
+    stack?: string;
+  } = {
     success: false,
     message,
   };
