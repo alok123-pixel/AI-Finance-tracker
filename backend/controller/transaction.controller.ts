@@ -3,6 +3,7 @@ import mongoose, { type Types } from 'mongoose';
 import Category from '../models/Category.model.js';
 import Transaction from '../models/Transaction.model.js';
 import { evaluateBudgetsForTransactions } from '../services/budget.service.js';
+import { emitDashboardRefresh } from '../sockets/socket.emitter.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAuditLog } from '../utils/audit.js';
@@ -76,6 +77,8 @@ export const createTransaction = asyncHandler(async (req: Request, res: Response
     metadata: { type: transaction.type, amount: transaction.amount },
     ip: req.ip,
   });
+
+  emitDashboardRefresh(String(userId), 'transaction_created');
 
   res.status(201).json({
     success: true,
@@ -187,6 +190,8 @@ export const updateTransaction = asyncHandler(async (req: Request, res: Response
     ip: req.ip,
   });
 
+  emitDashboardRefresh(String(userId), 'transaction_updated');
+
   res.status(200).json({
     success: true,
     message: 'Transaction updated successfully',
@@ -213,6 +218,8 @@ export const deleteTransaction = asyncHandler(async (req: Request, res: Response
     metadata: { type: deleted.type, amount: deleted.amount },
     ip: req.ip,
   });
+
+  emitDashboardRefresh(String(userId), 'transaction_deleted');
 
   res.status(200).json({
     success: true,

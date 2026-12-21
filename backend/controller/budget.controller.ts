@@ -6,6 +6,7 @@ import {
   enrichBudgetsWithProgress,
   evaluateBudgetsForUserMonth,
 } from '../services/budget.service.js';
+import { emitDashboardRefresh } from '../sockets/socket.emitter.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAuditLog } from '../utils/audit.js';
@@ -95,6 +96,8 @@ export const createBudget = asyncHandler(async (req: Request, res: Response) => 
     ip: req.ip,
   });
 
+  emitDashboardRefresh(String(userId), 'budget_changed');
+
   res.status(201).json({
     success: true,
     message: 'Budget created successfully',
@@ -151,6 +154,8 @@ export const updateBudget = asyncHandler(async (req: Request, res: Response) => 
     ip: req.ip,
   });
 
+  emitDashboardRefresh(String(userId), 'budget_changed');
+
   res.status(200).json({
     success: true,
     message: 'Budget updated successfully',
@@ -181,6 +186,8 @@ export const deleteBudget = asyncHandler(async (req: Request, res: Response) => 
     targetId: deleted._id as Types.ObjectId,
     ip: req.ip,
   });
+
+  emitDashboardRefresh(String(userId), 'budget_changed');
 
   res.status(200).json({
     success: true,

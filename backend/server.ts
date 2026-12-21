@@ -14,6 +14,7 @@ import {
 } from './jobs/monthlySummary.job.js';
 import { startScheduledJobs, stopScheduledJobs } from './jobs/recurring.job.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
+import aiRoutes from './routes/ai.routes.js';
 import analyticsRoutes from './routes/analytics.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import budgetRoutes from './routes/budget.routes.js';
@@ -21,6 +22,7 @@ import categoryRoutes from './routes/category.routes.js';
 import recurringRoutes from './routes/recurring.routes.js';
 import transactionRoutes from './routes/transaction.routes.js';
 import userRoutes from './routes/user.routes.js';
+import { closeSocketServer, initSocketServer } from './sockets/index.js';
 import { ensureDefaultCategories } from './utils/seedCategories.js';
 
 const localEnvPath = fileURLToPath(new URL('./.env', import.meta.url));
@@ -68,11 +70,13 @@ app.use('/api/transactions', transactionRoutes);
 app.use('/api/recurring', recurringRoutes);
 app.use('/api/budgets', budgetRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/ai', aiRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
 
 const httpServer = http.createServer(app);
+initSocketServer(httpServer);
 
 const startServer = async (): Promise<void> => {
   try {
@@ -89,6 +93,7 @@ const startServer = async (): Promise<void> => {
       console.log(`${signal} received. Shutting down gracefully...`);
       stopScheduledJobs();
       stopMonthlySummaryJob();
+      await closeSocketServer();
       httpServer.close(async () => {
         await disconnectDB();
         process.exit(0);

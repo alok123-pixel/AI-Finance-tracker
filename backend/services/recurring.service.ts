@@ -5,6 +5,7 @@ import RecurringRule, {
 } from '../models/RecurringRule.model.js';
 import Transaction from '../models/Transaction.model.js';
 import { evaluateBudgetsForTransactions } from './budget.service.js';
+import { emitDashboardRefresh } from '../sockets/socket.emitter.js';
 import { roundMoney } from '../utils/money.js';
 
 const MAX_OCCURRENCES_PER_TICK = 24;
@@ -185,6 +186,7 @@ export async function processDueRecurringRules(options?: {
 
   for (const bucket of createdByUser.values()) {
     await evaluateBudgetsForTransactions(bucket.userId, bucket.entries);
+    emitDashboardRefresh(String(bucket.userId), 'recurring_processed');
   }
 
   return { processedRules, createdTransactions, deduplicatedSkips };

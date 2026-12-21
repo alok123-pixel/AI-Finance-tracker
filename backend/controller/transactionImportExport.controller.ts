@@ -11,6 +11,7 @@ import Transaction, {
   type TransactionType,
 } from '../models/Transaction.model.js';
 import { evaluateBudgetsForTransactions } from '../services/budget.service.js';
+import { emitDashboardRefresh } from '../sockets/socket.emitter.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAuditLog } from '../utils/audit.js';
@@ -197,6 +198,8 @@ export const importTransactionsCsv = asyncHandler(
         },
         ip: req.ip,
       });
+
+      emitDashboardRefresh(String(userId), 'csv_imported', { importedCount });
     }
 
     res.status(importedCount > 0 ? 201 : 200).json({

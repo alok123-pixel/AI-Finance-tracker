@@ -4,6 +4,7 @@ import BudgetAlertLog from '../models/BudgetAlertLog.model.js';
 import Transaction, { type TransactionType } from '../models/Transaction.model.js';
 import User from '../models/User.model.js';
 import { sendBudgetAlertEmail } from './mail/mail.service.js';
+import { emitBudgetThresholdAlert } from '../sockets/socket.emitter.js';
 import { recordAuditLog } from '../utils/audit.js';
 import { roundMoney } from '../utils/money.js';
 
@@ -348,7 +349,7 @@ export async function evaluateBudgetsForUserMonth({
         },
       });
 
-      triggeredAlerts.push({
+      const alertPayload: TriggeredBudgetAlert = {
         budgetId: String(budget._id),
         categoryId: categoryIdStr,
         budgetLabel,
@@ -359,7 +360,20 @@ export async function evaluateBudgetsForUserMonth({
         limitAmount,
         percentageUsed,
         notifiedViaEmail,
-      });
+      };
+
+      if (user.notificationPrefs?.realtimeAlerts !== false) {
+        const socketEmitted = emitBudgetThresholdAlert(String(userId), alertPayload);
+        if (socketEmitted) {
+          alertLog.notifiedViaSocket = true;
+        }
+      }
+
+      if (alertLog.notifiedViaEmail || alertLog.notifiedViaSocket) {
+        await alertLog.save();
+      }
+
+      triggeredAlerts.push(alertPayload);
     }
   }
 
