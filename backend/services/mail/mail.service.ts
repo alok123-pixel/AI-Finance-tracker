@@ -2,6 +2,7 @@ import type { Types } from 'mongoose';
 import nodemailer, { type Transporter } from 'nodemailer';
 import EmailLog from '../../models/EmailLog.model.js';
 import type { IUserDocument } from '../../models/User.model.js';
+import { buildAnnouncementEmail } from './templates/announcement.template.js';
 import { buildBudgetAlertEmail } from './templates/budgetAlert.template.js';
 import { buildMonthlySummaryEmail } from './templates/monthlySummary.template.js';
 import { buildPasswordResetEmail } from './templates/passwordReset.template.js';
@@ -250,6 +251,29 @@ export async function sendMonthlySummaryEmail({
     userId: user._id as Types.ObjectId,
     to: user.email,
     templateName: 'monthly_financial_summary',
+    ...content,
+  });
+}
+
+export async function sendPlatformAnnouncementEmail({
+  user,
+  title,
+  message,
+}: {
+  user: Pick<IUserDocument, '_id' | 'name' | 'email'>;
+  title: string;
+  message: string;
+}): Promise<SendEmailResult> {
+  const content = buildAnnouncementEmail({
+    name: user.name,
+    title,
+    message,
+  });
+
+  return sendEmail({
+    userId: user._id as Types.ObjectId,
+    to: user.email,
+    templateName: 'platform_announcement',
     ...content,
   });
 }

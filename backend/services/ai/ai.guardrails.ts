@@ -1,6 +1,7 @@
 import type { Types } from 'mongoose';
 import { z, type ZodSchema } from 'zod';
 import AIUsageLog from '../../models/AIUsageLog.model.js';
+import SystemConfig from '../../models/SystemConfig.model.js';
 import { AppError } from '../../utils/AppError.js';
 
 export const AI_DISCLAIMER =
@@ -10,12 +11,23 @@ const DEFAULT_DAILY_REQUEST_LIMIT = 60;
 const DEFAULT_DAILY_TOKEN_LIMIT = 100_000;
 
 export async function enforceUserAIQuota(userId: Types.ObjectId): Promise<void> {
-  const maxRequests = Number(
-    process.env.AI_DAILY_REQUEST_LIMIT || DEFAULT_DAILY_REQUEST_LIMIT
-  );
-  const maxTokens = Number(
-    process.env.AI_DAILY_TOKEN_LIMIT || DEFAULT_DAILY_TOKEN_LIMIT
-  );
+  const sysConfig = await SystemConfig.findOne({ key: 'platform_settings' })
+    .select('aiEnabled aiDailyRequestLimit aiDailyTokenLimit')
+    .lean();
+
+  if (sysConfig && sysConfig.aiEnabled === false) {
+    throw new AppError(
+      'AI Assistant features are temporarily disabled by platform administrators.',
+      503
+    );
+  }
+
+  const maxRequests =
+    sysConfig?.aiDailyRequestLimit ??
+    Number(process.env.AI_DAILY_REQUEST_LIMIT || DEFAULT_DAILY_REQUEST_LIMIT);
+  const maxTokens =
+    sysConfig?.aiDailyTokenLimit ??
+    Number(process.env.AI_DAILY_TOKEN_LIMIT || DEFAULT_DAILY_TOKEN_LIMIT);
 
   const dayStart = new Date();
   dayStart.setUTCHours(0, 0, 0, 0);

@@ -8,12 +8,15 @@ import express, { type Request, type Response } from 'express';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
 import connectDB, { disconnectDB } from './config/db.js';
+import swaggerUi from 'swagger-ui-express';
+import {swaggerSpec} from './config/swagger.js';
 import {
   startMonthlySummaryJob,
   stopMonthlySummaryJob,
 } from './jobs/monthlySummary.job.js';
 import { startScheduledJobs, stopScheduledJobs } from './jobs/recurring.job.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
+import adminRoutes from './routes/admin.routes.js';
 import aiRoutes from './routes/ai.routes.js';
 import analyticsRoutes from './routes/analytics.routes.js';
 import authRoutes from './routes/auth.routes.js';
@@ -46,6 +49,17 @@ app.get('/', (_req: Request, res: Response) => {
   res.send('Hello from server');
 });
 
+/**
+ * @openapi
+ * /health:
+ *   get:
+ *     summary: Health check
+ *     tags: [System]
+ *     responses:
+ *       200:
+ *         description: Server and database status
+ */
+
 app.get('/health', (_req: Request, res: Response) => {
   const dbStateMap: Record<number, string> = {
     0: 'disconnected',
@@ -70,7 +84,9 @@ app.use('/api/transactions', transactionRoutes);
 app.use('/api/recurring', recurringRoutes);
 app.use('/api/budgets', budgetRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/api/ai', aiRoutes);
+app.use('/api/admin', adminRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

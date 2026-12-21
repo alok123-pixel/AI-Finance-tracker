@@ -12,6 +12,6 @@
     "resolveJsonModule": true,
     "sourceMap": true
   },
-  "include": ["server.ts", "config/**/*.ts", "controller/**/*.ts", "middleware/**/*.ts", "models/**/*.ts", "routes/**/*.ts", "services/**/*.ts", "utils/**/*.ts", "validators/**/*.ts", "types/**/*.d.ts"],
+  "include": ["server.ts", "config/**/*.ts", "controller/**/*.ts", "jobs/**/*.ts", "middleware/**/*.ts", "models/**/*.ts", "routes/**/*.ts", "scripts/**/*.ts", "services/**/*.ts", "sockets/**/*.ts", "utils/**/*.ts", "validators/**/*.ts", "types/**/*.d.ts"],
   "exclude": ["node_modules", "dist"]
 }

@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import type { Types } from 'mongoose';
 import RefreshToken from '../models/RefreshToken.model.js';
+import SystemConfig from '../models/SystemConfig.model.js';
 import User, { type IUserDocument } from '../models/User.model.js';
 import {
   sendPasswordResetEmail,
@@ -130,6 +131,16 @@ async function verifyUserEmailInternal(
 }
 
 export const register = asyncHandler(async (req: Request, res: Response) => {
+  const sysConfig = await SystemConfig.findOne({ key: 'platform_settings' })
+    .select('allowRegistrations')
+    .lean();
+  if (sysConfig && sysConfig.allowRegistrations === false) {
+    throw new AppError(
+      'New user registrations are currently disabled by platform administrators',
+      403
+    );
+  }
+
   const { name, email, password, currency } = req.body as RegisterInput;
 
   const existing = await User.findOne({ email });
