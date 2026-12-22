@@ -1,43 +1,30 @@
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
-import { BrandLogo } from './components/common/BrandLogo';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
+import { AppShell } from './components/layout/AppShell';
 import { AuthProvider } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
+import { CategoriesPage } from './pages/CategoriesPage';
+import { DashboardPage } from './pages/DashboardPage';
 import { LandingPage } from './pages/LandingPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { RecurringPage } from './pages/RecurringPage';
+import { TransactionsPage } from './pages/TransactionsPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
 
-function DashboardStepPlaceholder() {
+function ComingSoonSection({ title, step }: { title: string; step: string }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-mint-surface px-4 text-center">
-      <div className="fintara-card max-w-md p-8">
-        <BrandLogo to="/dashboard" />
-        <h2 className="mt-5 text-xl font-semibold text-zinc-900">
-          Dashboard Workspace (Step 3)
-        </h2>
-        <p className="mt-2 text-sm text-zinc-500">
-          Authentication is live! Your full Fintara sidebar, KPI cards, and charts will
-          be built in Step 3.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link
-            to="/profile"
-            className="inline-flex items-center rounded-full bg-forest px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-hover"
-          >
-            Profile Settings
-          </Link>
-          <Link
-            to="/"
-            className="inline-flex items-center rounded-full border border-zinc-200 bg-white px-5 py-2.5 text-sm font-semibold text-zinc-700 hover:bg-zinc-50"
-          >
-            Landing Page
-          </Link>
-        </div>
-      </div>
+    <div className="fintara-card p-8 text-center">
+      <span className="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+        {step}
+      </span>
+      <h2 className="mt-3 text-xl font-semibold text-zinc-900">{title}</h2>
+      <p className="mt-1 text-sm text-zinc-500">
+        Navigation shell is wired. This workspace view will be implemented in {step}.
+      </p>
     </div>
   );
 }
@@ -54,22 +41,50 @@ export function App() {
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
+
             <Route
-              path="/profile"
               element={
                 <ProtectedRoute>
-                  <ProfilePage />
+                  <AppShell />
                 </ProtectedRoute>
               }
-            />
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <DashboardStepPlaceholder />
-                </ProtectedRoute>
-              }
-            />
+            >
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/transactions" element={<TransactionsPage />} />
+              <Route path="/categories" element={<CategoriesPage />} />
+              <Route path="/recurring" element={<RecurringPage />} />
+              <Route
+                path="/budgets"
+                element={
+                  <ComingSoonSection title="Budgets & Thresholds" step="Step 5" />
+                }
+              />
+              <Route
+                path="/analytics"
+                element={
+                  <ComingSoonSection
+                    title="Financial Analytics & Reports"
+                    step="Step 5"
+                  />
+                }
+              />
+              <Route
+                path="/ai"
+                element={
+                  <ComingSoonSection title="AI Finance Assistant" step="Step 6" />
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute requireAdmin>
+                    <ComingSoonSection title="Admin Governance Console" step="Step 7" />
+                  </ProtectedRoute>
+                }
+              />
+            </Route>
+
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </SocketProvider>

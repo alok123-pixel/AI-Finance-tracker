@@ -6,7 +6,11 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { apiRequest, registerSessionExpiredHandler } from '../api/client';
+import {
+  apiRequest,
+  registerSessionExpiredHandler,
+  registerTokenRefreshedHandler,
+} from '../api/client';
 import type { ApiResponse, User } from '../types/api.types';
 import { tokenStorage } from '../utils/storage';
 
@@ -70,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     registerSessionExpiredHandler(clearSession);
+    registerTokenRefreshedHandler((newToken) => setAccessToken(newToken));
     void refreshProfile();
   }, [clearSession, refreshProfile]);
 

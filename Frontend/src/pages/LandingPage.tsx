@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BrandLogo } from '../components/common/BrandLogo';
+import { TiltParallaxCard } from '../components/common/TiltParallaxCard';
 import { useAuth } from '../context/AuthContext';
 
 const FEATURES = [
@@ -227,17 +228,19 @@ export function LandingPage() {
           {FEATURES.map((item) => {
             const Icon = item.icon;
             return (
-              <div key={item.title} className="fintara-card p-6">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+              <TiltParallaxCard key={item.title} className="p-6">
+                <span className="fintara-tilt-icon flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70 group-hover:bg-forest group-hover:text-white group-hover:ring-emerald-900/20 group-hover:shadow-md group-hover:shadow-emerald-950/15">
                   <Icon className="h-5 w-5" />
                 </span>
-                <h3 className="mt-4 text-base font-semibold text-zinc-900">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-500">
-                  {item.description}
-                </p>
-              </div>
+                <div className="fintara-tilt-body">
+                  <h3 className="mt-4 text-base font-semibold text-zinc-900 transition-colors duration-200 group-hover:text-forest">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-zinc-500">
+                    {item.description}
+                  </p>
+                </div>
+              </TiltParallaxCard>
             );
           })}
         </div>

@@ -1,9 +1,8 @@
-import { ArrowLeft, Bell, KeyRound, Loader2, LogOut, Save, UserCheck } from 'lucide-react';
+import { Bell, KeyRound, Loader2, Save, UserCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { changeMyPassword, updateMyProfile } from '../api/auth.api';
 import { ApiError } from '../api/client';
-import { BrandLogo } from '../components/common/BrandLogo';
 import { FormAlert } from '../components/common/FormAlert';
 import { useAuth } from '../context/AuthContext';
 
@@ -99,34 +98,7 @@ export function ProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-mint-surface/50">
-      <header className="border-b border-zinc-200/80 bg-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-3.5">
-          <BrandLogo to="/dashboard" />
-          <div className="flex items-center gap-3">
-            <Link
-              to="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-4 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Dashboard
-            </Link>
-            <button
-              type="button"
-              onClick={async () => {
-                await logout();
-                navigate('/login', { replace: true });
-              }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Sign out
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-4xl space-y-6 px-6 py-10">
+    <div className="mx-auto max-w-4xl space-y-6">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
             <UserCheck className="h-3.5 w-3.5" />
@@ -134,7 +106,7 @@ export function ProfilePage() {
           </span>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900">
             Profile &amp;{' '}
-            <span className="font-serif-italic text-emerald-900">Preferences</span>
+            <span className="font-serif-italic text-emerald-950">Preferences</span>
           </h1>
           <p className="mt-1 text-sm text-zinc-500">
             Signed in as <span className="font-medium text-zinc-800">{user?.email}</span>{' '}
@@ -144,15 +116,13 @@ export function ProfilePage() {
 
         {/* Profile & Notifications Form */}
         <form onSubmit={handleProfileSubmit} className="fintara-card space-y-5 p-6">
-          <div className="flex items-center justify-between border-b border-zinc-100 pb-4">
-            <div>
-              <h2 className="text-base font-semibold text-zinc-900">
-                Personal Information
-              </h2>
-              <p className="text-xs text-zinc-500">
-                Used across PDF statements, budgets, and AI insights.
-              </p>
-            </div>
+          <div className="border-b border-zinc-100 pb-4">
+            <h2 className="text-base font-semibold text-zinc-900">
+              Personal Information
+            </h2>
+            <p className="text-xs text-zinc-500">
+              Used across PDF statements, budgets, and AI insights.
+            </p>
           </div>
 
           {profileErr && <FormAlert type="error" message={profileErr} />}
@@ -337,7 +307,6 @@ export function ProfilePage() {
             </button>
           </div>
         </form>
-      </main>
-    </div>
+      </div>
   );
 }

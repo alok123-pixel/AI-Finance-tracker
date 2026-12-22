@@ -8,16 +8,42 @@ import { enforceUserAIQuota, parseAndValidateAIJson } from './ai.guardrails.js';
 let cachedClient: OpenAI | null = null;
 let cachedConfigSignature = '';
 
-function getAIConfig() {
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
-  const baseURL = process.env.OPENAI_BASE_URL?.trim() || undefined;
-  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-4o-mini';
-
-  return { apiKey, baseURL, model };
+function splitModels(raw?: string): string[] {
+  if (!raw) return [];
+  return raw
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean);
 }
 
-function getOpenAIClient(): { client: OpenAI; model: string } {
-  const { apiKey, baseURL, model } = getAIConfig();
+/**
+ * Returns ordered, deduplicated AI model candidates from env configuration.
+ */
+export function getAIModels(primaryEnvVar = 'OPENAI_MODEL'): string[] {
+  const candidates = [
+    ...splitModels(process.env[primaryEnvVar]),
+    ...splitModels(process.env.OPENAI_FALLBACK_MODEL),
+    ...splitModels(process.env.OPENAI_FALLBACK_MODELS),
+    ...splitModels(process.env.OPENAI_MODEL),
+  ];
+
+  const unique = [...new Set(candidates)];
+  return unique.length > 0 ? unique : ['gpt-4o-mini'];
+}
+
+function getAIConfig() {
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  const baseURL =
+    process.env.OPENAI_BASE_URL?.trim() ||
+    process.env.OPENAI_API_BASE_URL?.trim() ||
+    undefined;
+  const models = getAIModels();
+
+  return { apiKey, baseURL, models, primaryModel: models[0] };
+}
+
+function getOpenAIClient(): { client: OpenAI; models: string[]; primaryModel: string } {
+  const { apiKey, baseURL, models, primaryModel } = getAIConfig();
   if (!apiKey) {
     throw new AppError(
       'AI service is not configured. Please set OPENAI_API_KEY on the server.',
@@ -30,13 +56,14 @@ function getOpenAIClient(): { client: OpenAI; model: string } {
     cachedClient = new OpenAI({
       apiKey,
       ...(baseURL ? { baseURL } : {}),
-      timeout: 30_000,
-      maxRetries: 1,
+      timeout: 15_000,
+      // Fail over directly to fallback models instead of stalling on the same overloaded model.
+      maxRetries: 0,
     });
     cachedConfigSignature = signature;
   }
 
-  return { client: cachedClient, model };
+  return { client: cachedClient, models, primaryModel };
 }
 
 function sanitizeAIError(err: unknown): string {
@@ -45,6 +72,67 @@ function sanitizeAIError(err: unknown): string {
   let safe = raw;
   if (apiKey) safe = safe.replaceAll(apiKey, '[REDACTED]');
   return safe.slice(0, 480);
+}
+
+function getProviderStatusCode(err: unknown): number | undefined {
+  if (!err || typeof err !== 'object') return undefined;
+  const record = err as { status?: unknown; statusCode?: unknown };
+  if (typeof record.status === 'number') return record.status;
+  if (typeof record.statusCode === 'number') return record.statusCode;
+  return undefined;
+}
+
+function isNonRetryableError(err: unknown): boolean {
+  if (err && typeof err === 'object' && 'nonRetryable' in err && (err as { nonRetryable?: unknown }).nonRetryable === true) {
+    return true;
+  }
+  const status = getProviderStatusCode(err);
+  return status === 401 || status === 403;
+}
+
+function wrapProviderError(prefix: string, err: unknown): AppError {
+  const safeMsg = sanitizeAIError(err);
+  const status = getProviderStatusCode(err);
+  const appErr =
+    err instanceof AppError ? err : new AppError(`${prefix}: ${safeMsg}`, 502);
+  if (status === 401 || status === 403) {
+    return Object.assign(appErr, { nonRetryable: true });
+  }
+  return appErr;
+}
+
+async function runWithModelFallback<T>({
+  models,
+  runAttempt,
+  canFallback,
+}: {
+  models: string[];
+  runAttempt: (model: string) => Promise<T>;
+  canFallback?: (err: unknown) => boolean;
+}): Promise<T> {
+  let lastError: unknown;
+
+  for (let i = 0; i < models.length; i += 1) {
+    const model = models[i]!;
+    try {
+      return await runAttempt(model);
+    } catch (err) {
+      lastError = err;
+      const hasNext = i < models.length - 1;
+      const allowFallback =
+        hasNext && !isNonRetryableError(err) && (canFallback ? canFallback(err) : true);
+
+      if (!allowFallback) {
+        throw err;
+      }
+
+      console.warn(
+        `[AI fallback] model "${model}" failed (${getProviderStatusCode(err) ?? 'error'}): ${sanitizeAIError(err)}. Trying "${models[i + 1]}"...`
+      );
+    }
+  }
+
+  throw lastError;
 }
 
 export async function callStructuredAI<T>({
@@ -69,75 +157,80 @@ export async function callStructuredAI<T>({
   usage: { promptTokens: number; completionTokens: number; totalTokens: number };
 }> {
   await enforceUserAIQuota(userId);
-  const { client, model } = getOpenAIClient();
+  const { client, models } = getOpenAIClient();
 
-  let rawContent = '';
-  let promptTokens = 0;
-  let completionTokens = 0;
-  let totalTokens = 0;
+  return runWithModelFallback({
+    models,
+    runAttempt: async (model) => {
+      let rawContent = '';
+      let promptTokens = 0;
+      let completionTokens = 0;
+      let totalTokens = 0;
 
-  try {
-    const completion = await client.chat.completions.create({
-      model,
-      temperature,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
-      ],
-    });
+      try {
+        const completion = await client.chat.completions.create({
+          model,
+          temperature,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+        });
 
-    rawContent = completion.choices[0]?.message?.content || '';
-    promptTokens = completion.usage?.prompt_tokens ?? 0;
-    completionTokens = completion.usage?.completion_tokens ?? 0;
-    totalTokens = completion.usage?.total_tokens ?? promptTokens + completionTokens;
-  } catch (err) {
-    const safeMsg = sanitizeAIError(err);
-    await AIUsageLog.create({
-      userId,
-      feature,
-      promptVersion,
-      model,
-      status: 'failed',
-      errorMessage: safeMsg,
-    });
-    throw new AppError(`AI provider request failed: ${safeMsg}`, 502);
-  }
+        rawContent = completion.choices[0]?.message?.content || '';
+        promptTokens = completion.usage?.prompt_tokens ?? 0;
+        completionTokens = completion.usage?.completion_tokens ?? 0;
+        totalTokens = completion.usage?.total_tokens ?? promptTokens + completionTokens;
+      } catch (err) {
+        const safeMsg = sanitizeAIError(err);
+        await AIUsageLog.create({
+          userId,
+          feature,
+          promptVersion,
+          model,
+          status: 'failed',
+          errorMessage: safeMsg,
+        });
+        throw wrapProviderError('AI provider request failed', err);
+      }
 
-  try {
-    const validated = parseAndValidateAIJson(rawContent, outputSchema);
+      try {
+        const validated = parseAndValidateAIJson(rawContent, outputSchema);
 
-    await AIUsageLog.create({
-      userId,
-      feature,
-      promptVersion,
-      model,
-      promptTokens,
-      completionTokens,
-      totalTokens,
-      status: 'success',
-    });
+        await AIUsageLog.create({
+          userId,
+          feature,
+          promptVersion,
+          model,
+          promptTokens,
+          completionTokens,
+          totalTokens,
+          status: 'success',
+        });
 
-    return {
-      data: validated,
-      model,
-      usage: { promptTokens, completionTokens, totalTokens },
-    };
-  } catch (err) {
-    const safeMsg = sanitizeAIError(err);
-    await AIUsageLog.create({
-      userId,
-      feature,
-      promptVersion,
-      model,
-      promptTokens,
-      completionTokens,
-      totalTokens,
-      status: 'invalid_output',
-      errorMessage: safeMsg,
-    });
-    throw err;
-  }
+        return {
+          data: validated,
+          model,
+          usage: { promptTokens, completionTokens, totalTokens },
+        };
+      } catch (err) {
+        const safeMsg = sanitizeAIError(err);
+        await AIUsageLog.create({
+          userId,
+          feature,
+          promptVersion,
+          model,
+          promptTokens,
+          completionTokens,
+          totalTokens,
+          status: 'invalid_output',
+          errorMessage: safeMsg,
+        });
+        throw err;
+      }
+    },
+  });
 }
 
 export async function streamChatAI({
@@ -158,70 +251,79 @@ export async function streamChatAI({
   usage: { promptTokens: number; completionTokens: number; totalTokens: number };
 }> {
   await enforceUserAIQuota(userId);
-  const { client, model } = getOpenAIClient();
+  const { client, models } = getOpenAIClient();
 
-  let fullContent = '';
-  let promptTokens = 0;
-  let completionTokens = 0;
-  let totalTokens = 0;
+  let emittedAnyChunk = false;
 
-  try {
-    const stream = await client.chat.completions.create({
-      model,
-      temperature: 0.3,
-      stream: true,
-      stream_options: { include_usage: true },
-      messages,
-    });
+  return runWithModelFallback({
+    models,
+    // Do not retry with another model once partial text has already been streamed to the client.
+    canFallback: () => !emittedAnyChunk,
+    runAttempt: async (model) => {
+      let fullContent = '';
+      let promptTokens = 0;
+      let completionTokens = 0;
+      let totalTokens = 0;
 
-    for await (const chunk of stream) {
-      const delta = chunk.choices[0]?.delta?.content;
-      if (delta) {
-        fullContent += delta;
-        onChunk?.(delta);
+      try {
+        const stream = await client.chat.completions.create({
+          model,
+          temperature: 0.3,
+          stream: true,
+          stream_options: { include_usage: true },
+          messages,
+        });
+
+        for await (const chunk of stream) {
+          const delta = chunk.choices[0]?.delta?.content;
+          if (delta) {
+            emittedAnyChunk = true;
+            fullContent += delta;
+            onChunk?.(delta);
+          }
+          if (chunk.usage) {
+            promptTokens = chunk.usage.prompt_tokens ?? promptTokens;
+            completionTokens = chunk.usage.completion_tokens ?? completionTokens;
+            totalTokens = chunk.usage.total_tokens ?? promptTokens + completionTokens;
+          }
+        }
+
+        const trimmed = fullContent.trim();
+        if (!trimmed) {
+          throw new AppError('AI returned an empty response', 502);
+        }
+
+        await AIUsageLog.create({
+          userId,
+          feature,
+          promptVersion,
+          model,
+          promptTokens,
+          completionTokens,
+          totalTokens,
+          status: 'success',
+        });
+
+        return {
+          content: trimmed,
+          model,
+          usage: { promptTokens, completionTokens, totalTokens },
+        };
+      } catch (err) {
+        const safeMsg = sanitizeAIError(err);
+        await AIUsageLog.create({
+          userId,
+          feature,
+          promptVersion,
+          model,
+          promptTokens,
+          completionTokens,
+          totalTokens,
+          status: 'failed',
+          errorMessage: safeMsg,
+        });
+        throw wrapProviderError('AI streaming failed', err);
       }
-      if (chunk.usage) {
-        promptTokens = chunk.usage.prompt_tokens ?? promptTokens;
-        completionTokens = chunk.usage.completion_tokens ?? completionTokens;
-        totalTokens = chunk.usage.total_tokens ?? promptTokens + completionTokens;
-      }
-    }
-
-    const trimmed = fullContent.trim();
-    if (!trimmed) {
-      throw new AppError('AI returned an empty response', 502);
-    }
-
-    await AIUsageLog.create({
-      userId,
-      feature,
-      promptVersion,
-      model,
-      promptTokens,
-      completionTokens,
-      totalTokens,
-      status: 'success',
-    });
-
-    return {
-      content: trimmed,
-      model,
-      usage: { promptTokens, completionTokens, totalTokens },
-    };
-  } catch (err) {
-    const safeMsg = sanitizeAIError(err);
-    await AIUsageLog.create({
-      userId,
-      feature,
-      promptVersion,
-      model,
-      promptTokens,
-      completionTokens,
-      totalTokens,
-      status: 'failed',
-      errorMessage: safeMsg,
-    });
-    if (err instanceof AppError) throw err;
-    throw new AppError(`AI streaming failed: ${safeMsg}`, 502);
-  }
+    },
+  });
 }
