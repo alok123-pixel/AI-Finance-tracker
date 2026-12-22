@@ -1,9 +1,3 @@
-import axios, {
-  AxiosError,
-  AxiosHeaders,
-  type AxiosRequestConfig,
-  type InternalAxiosRequestConfig,
-} from 'axios';
 import { tokenStorage } from '../utils/storage';
 
 export const API_BASE_URL = (
@@ -27,36 +21,11 @@ export class ApiError extends Error {
   }
 }
 
-interface CustomAxiosConfig extends InternalAxiosRequestConfig {
-  skipAuth?: boolean;
-  _retry?: boolean;
-}
-
 let inFlightRefresh: Promise<string | null> | null = null;
 let onSessionExpiredHandler: (() => void) | null = null;
-let onTokenRefreshedHandler: ((newAccessToken: string) => void) | null = null;
 
 export function registerSessionExpiredHandler(handler: () => void): void {
   onSessionExpiredHandler = handler;
-}
-
-export function registerTokenRefreshedHandler(
-  handler: (newAccessToken: string) => void
-): void {
-  onTokenRefreshedHandler = handler;
-}
-
-function setAuthHeader(
-  headers: InternalAxiosRequestConfig['headers'],
-  token: string
-): void {
-  if (headers instanceof AxiosHeaders) {
-    headers.set('Authorization', `Bearer ${token}`);
-    return;
-  }
-  const normalized = AxiosHeaders.from(headers || {});
-  normalized.set('Authorization', `Bearer ${token}`);
-  Object.assign(headers || {}, normalized);
 }
 
 /**
@@ -69,23 +38,28 @@ async function refreshAccessToken(): Promise<string | null> {
 
   const refreshToken = tokenStorage.getRefreshToken();
   if (!refreshToken) {
-    tokenStorage.clear();
-    onSessionExpiredHandler?.();
     return null;
   }
 
   inFlightRefresh = (async () => {
     try {
-      const res = await axios.post<{
-        data?: { accessToken?: string; refreshToken?: string };
-      }>(
-        `${API_BASE_URL}/api/auth/refresh`,
-        { refreshToken },
-        { timeout: 15_000 }
-      );
+      const res = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
 
-      const newAccess = res.data?.data?.accessToken;
-      const newRefresh = res.data?.data?.refreshToken;
+      if (!res.ok) {
+        tokenStorage.clear();
+        onSessionExpiredHandler?.();
+        return null;
+      }
+
+      const json = (await res.json()) as {
+        data?: { accessToken?: string; refreshToken?: string };
+      };
+      const newAccess = json.data?.accessToken;
+      const newRefresh = json.data?.refreshToken;
 
       if (!newAccess || !newRefresh) {
         tokenStorage.clear();
@@ -94,14 +68,8 @@ async function refreshAccessToken(): Promise<string | null> {
       }
 
       tokenStorage.setTokens(newAccess, newRefresh);
-      onTokenRefreshedHandler?.(newAccess);
       return newAccess;
-    } catch (err) {
-      // Clear session when server rejects refresh token (avoid wiping session on transient offline error)
-      if (axios.isAxiosError(err) && err.response) {
-        tokenStorage.clear();
-        onSessionExpiredHandler?.();
-      }
+    } catch {
       return null;
     } finally {
       inFlightRefresh = null;
@@ -111,112 +79,76 @@ async function refreshAccessToken(): Promise<string | null> {
   return inFlightRefresh;
 }
 
-export const apiClient = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 30_000,
-});
-
-apiClient.interceptors.request.use((config: CustomAxiosConfig) => {
-  if (!config.skipAuth) {
-    const token = tokenStorage.getAccessToken();
-    if (token) {
-      setAuthHeader(config.headers, token);
-    }
-  }
-  return config;
-});
-
-apiClient.interceptors.response.use(
-  (response) => response,
-  async (error: AxiosError) => {
-    const originalRequest = error.config as CustomAxiosConfig | undefined;
-
-    if (
-      error.response?.status === 401 &&
-      originalRequest &&
-      !originalRequest.skipAuth &&
-      !originalRequest._retry
-    ) {
-      originalRequest._retry = true;
-      const renewedToken = await refreshAccessToken();
-      if (renewedToken) {
-        setAuthHeader(originalRequest.headers, renewedToken);
-        return apiClient(originalRequest);
-      }
-    }
-
-    return Promise.reject(error);
-  }
-);
-
-async function toApiError(err: unknown): Promise<ApiError> {
-  if (err instanceof ApiError) return err;
-
-  if (axios.isAxiosError(err)) {
-    const status = err.response?.status ?? 0;
-    let data = err.response?.data as
-      | { message?: string; details?: ValidationIssue[] }
-      | Blob
-      | undefined;
-
-    if (data instanceof Blob && data.type.includes('application/json')) {
-      try {
-        data = JSON.parse(await data.text()) as {
-          message?: string;
-          details?: ValidationIssue[];
-        };
-      } catch {
-        data = undefined;
-      }
-    }
-
-    if (data && !(data instanceof Blob)) {
-      return new ApiError(
-        data.message || `Request failed (${status})`,
-        status,
-        data.details
-      );
-    }
-
-    return new ApiError(
-      err.message || `Request failed (${status || 'network error'})`,
-      status
-    );
-  }
-
-  return new ApiError(
-    err instanceof Error ? err.message : 'Unexpected network error',
-    0
-  );
-}
-
-export interface RequestOptions {
-  method?: string;
+export interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
-  headers?: Record<string, string>;
   skipAuth?: boolean;
-  responseType?: AxiosRequestConfig['responseType'];
 }
 
 export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {}
 ): Promise<T> {
-  const { body, skipAuth = false, headers, method = 'GET', responseType } = options;
+  const { body, skipAuth = false, headers: customHeaders, ...rest } = options;
 
-  try {
-    const config: AxiosRequestConfig & { skipAuth?: boolean } = {
-      url: path,
-      method,
-      data: body,
-      headers,
-      skipAuth,
-      responseType,
-    };
+  const makeHeaders = (tokenOverride?: string | null): Headers => {
+    const headers = new Headers(customHeaders);
+    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+    if (!isFormData && body !== undefined && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+    if (!skipAuth) {
+      const token = tokenOverride ?? tokenStorage.getAccessToken();
+      if (token) {
+        headers.set('Authorization', `Bearer ${token}`);
+      }
+    }
+    return headers;
+  };
 
-    const response = await apiClient.request<T>(config);
-    return response.data;
-  } catch (err) {
-    throw await toApiError(err);
+  const serializedBody =
+    body === undefined
+      ? undefined
+      : body instanceof FormData
+        ? body
+        : JSON.stringify(body);
+
+  let response = await fetch(`${API_BASE_URL}${path}`, {
+    ...rest,
+    headers: makeHeaders(),
+    body: serializedBody,
+  });
+
+  if (response.status === 401 && !skipAuth) {
+    const renewedToken = await refreshAccessToken();
+    if (renewedToken) {
+      response = await fetch(`${API_BASE_URL}${path}`, {
+        ...rest,
+        headers: makeHeaders(renewedToken),
+        body: serializedBody,
+      });
+    }
   }
+
+  const contentType = response.headers.get('content-type') || '';
+  if (!response.ok) {
+    let message = `Request failed (${response.status})`;
+    let details: ValidationIssue[] | undefined;
+
+    if (contentType.includes('application/json')) {
+      const errJson = (await response.json()) as {
+        message?: string;
+        details?: ValidationIssue[];
+      };
+      if (errJson.message) message = errJson.message;
+      if (errJson.details) details = errJson.details;
+    }
+
+    throw new ApiError(message, response.status, details);
+  }
+
+  if (contentType.includes('application/json')) {
+    return (await response.json()) as T;
+  }
+
+  return (await response.blob()) as unknown as T;
 }
