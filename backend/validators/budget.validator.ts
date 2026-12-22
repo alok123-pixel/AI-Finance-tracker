@@ -20,6 +20,14 @@ export const listBudgetsSchema = {
   }),
 };
 
+export const listBudgetAlertsSchema = {
+  query: z.object({
+    month: z.coerce.number().int().min(1).max(12).optional(),
+    year: z.coerce.number().int().min(2000).max(2100).optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+  }),
+};
+
 export const createBudgetSchema = {
   body: z.object({
     categoryId: objectIdSchema.nullable().optional().default(null),
@@ -30,7 +38,7 @@ export const createBudgetSchema = {
       .finite()
       .positive('Budget limit must be greater than 0')
       .max(1_000_000_000),
-    alertThresholds: thresholdArraySchema.optional().default([80, 100]),
+    alertThresholds: thresholdArraySchema.optional(),
     isActive: z.boolean().optional().default(true),
   }),
 };
@@ -51,5 +59,6 @@ export const updateBudgetSchema = {
 };
 
 export type ListBudgetsQuery = z.infer<typeof listBudgetsSchema.query>;
+export type ListBudgetAlertsQuery = z.infer<typeof listBudgetAlertsSchema.query>;
 export type CreateBudgetInput = z.infer<typeof createBudgetSchema.body>;
 export type UpdateBudgetInput = z.infer<typeof updateBudgetSchema.body>;

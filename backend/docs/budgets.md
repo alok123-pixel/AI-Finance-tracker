@@ -133,3 +133,39 @@
   "message": "Budget deleted successfully"
 }
 ```
+
+---
+
+## 5. List Triggered Budget Threshold Alerts History
+`GET /api/budgets/alerts?month=12&year=2026&limit=20`
+
+### Sample Result
+**200 OK**
+```json
+{
+  "success": true,
+  "data": {
+    "alerts": [
+      {
+        "_id": "675f4d5e6f7a8b9c0d113399",
+        "budgetId": "675f4d5e6f7a8b9c0d113344",
+        "categoryId": {
+          "_id": "675f1a2b3c4d5e6f7a8b9c01",
+          "name": "Food & Dining",
+          "icon": "utensils",
+          "color": "#ea580c"
+        },
+        "month": 12,
+        "year": 2026,
+        "threshold": 80,
+        "spentAmount": 425,
+        "limitAmount": 500,
+        "percentageUsed": 85,
+        "notifiedViaEmail": true,
+        "notifiedViaSocket": true,
+        "createdAt": "2026-12-22T06:40:00.000Z"
+      }
+    ]
+  }
+}
+```

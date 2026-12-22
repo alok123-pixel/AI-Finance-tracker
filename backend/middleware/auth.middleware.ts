@@ -1,8 +1,19 @@
 import type { NextFunction, Request, Response } from 'express';
+import SystemConfig from '../models/SystemConfig.model.js';
 import User, { type UserRole } from '../models/User.model.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { verifyAccessToken, type AccessTokenPayload } from '../utils/jwt.js';
+
+export const MAINTENANCE_MESSAGE =
+  'Platform is currently undergoing scheduled maintenance. Please try again shortly.';
+
+export async function isMaintenanceModeEnabled(): Promise<boolean> {
+  const sysConfig = await SystemConfig.findOne({ key: 'platform_settings' })
+    .select('maintenanceMode')
+    .lean();
+  return Boolean(sysConfig?.maintenanceMode);
+}
 
 /**
  * Verifies the Bearer JWT access token and attaches the active user to req.user.
@@ -36,6 +47,10 @@ export const authenticate = asyncHandler(
 
     if (user.status !== 'active') {
       throw new AppError(`Account is ${user.status}. Please contact support.`, 403);
+    }
+
+    if (user.role !== 'admin' && (await isMaintenanceModeEnabled())) {
+      throw new AppError(MAINTENANCE_MESSAGE, 503);
     }
 
     req.user = user;

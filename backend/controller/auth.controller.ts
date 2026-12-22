@@ -4,6 +4,10 @@ import RefreshToken from '../models/RefreshToken.model.js';
 import SystemConfig from '../models/SystemConfig.model.js';
 import User, { type IUserDocument } from '../models/User.model.js';
 import {
+  MAINTENANCE_MESSAGE,
+  isMaintenanceModeEnabled,
+} from '../middleware/auth.middleware.js';
+import {
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from '../services/mail/mail.service.js';
@@ -132,8 +136,11 @@ async function verifyUserEmailInternal(
 
 export const register = asyncHandler(async (req: Request, res: Response) => {
   const sysConfig = await SystemConfig.findOne({ key: 'platform_settings' })
-    .select('allowRegistrations')
+    .select('allowRegistrations maintenanceMode')
     .lean();
+  if (sysConfig?.maintenanceMode) {
+    throw new AppError(MAINTENANCE_MESSAGE, 503);
+  }
   if (sysConfig && sysConfig.allowRegistrations === false) {
     throw new AppError(
       'New user registrations are currently disabled by platform administrators',
@@ -239,6 +246,10 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
 
   if (!user.isEmailVerified) {
     throw new AppError('Please verify your email address before logging in', 403);
+  }
+
+  if (user.role !== 'admin' && (await isMaintenanceModeEnabled())) {
+    throw new AppError(MAINTENANCE_MESSAGE, 503);
   }
 
   user.lastLoginAt = new Date();

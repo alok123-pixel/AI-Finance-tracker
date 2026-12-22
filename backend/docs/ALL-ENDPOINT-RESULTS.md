@@ -1,4 +1,4 @@
-# Consolidated API Endpoint Results Reference (All 62 Operations)
+# Consolidated API Endpoint Results Reference (All 63 Operations)
 
 Single reference file storing the exact response/result payload for every endpoint in the backend.  
 For full request bodies and parameters, see the individual feature files in `docs/`.
@@ -87,6 +87,7 @@ For full request bodies and parameters, see the individual feature files in `doc
 | Method | Endpoint | Status | Result Payload |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/budgets` | `200` | `{ "success": true, "data": { "budgets": [{ "_id", "categoryId", "month", "year", "limitAmount", "alertThresholds", "isActive", "spentAmount", "remainingAmount", "percentageUsed", "status", "triggeredThresholds" }] } }` |
+| `GET` | `/api/budgets/alerts` | `200` | `{ "success": true, "data": { "alerts": [{ "_id", "budgetId", "categoryId", "month", "year", "threshold", "spentAmount", "limitAmount", "percentageUsed", "notifiedViaEmail", "notifiedViaSocket", "createdAt" }] } }` |
 | `POST` | `/api/budgets` | `201` | `{ "success": true, "message": "Budget created successfully", "data": { "budget": {...}, "triggeredAlerts": [...] } }` |
 | `PATCH` | `/api/budgets/:id` | `200` | `{ "success": true, "message": "Budget updated successfully", "data": { "budget": {...}, "triggeredAlerts": [...] } }` |
 | `DELETE` | `/api/budgets/:id` | `200` | `{ "success": true, "message": "Budget deleted successfully" }` |

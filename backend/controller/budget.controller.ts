@@ -1,7 +1,10 @@
 import type { Request, Response } from 'express';
 import type { FilterQuery, Types } from 'mongoose';
 import Budget, { type IBudgetDocument } from '../models/Budget.model.js';
-import BudgetAlertLog from '../models/BudgetAlertLog.model.js';
+import BudgetAlertLog, {
+  type IBudgetAlertLogDocument,
+} from '../models/BudgetAlertLog.model.js';
+import SystemConfig from '../models/SystemConfig.model.js';
 import {
   enrichBudgetsWithProgress,
   evaluateBudgetsForUserMonth,
@@ -14,6 +17,7 @@ import { roundMoney } from '../utils/money.js';
 import { resolveAccessibleCategory } from '../utils/transactionQuery.js';
 import type {
   CreateBudgetInput,
+  ListBudgetAlertsQuery,
   ListBudgetsQuery,
   UpdateBudgetInput,
 } from '../validators/budget.validator.js';
@@ -36,6 +40,26 @@ export const listBudgets = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json({
     success: true,
     data: { budgets: enriched },
+  });
+});
+
+export const listBudgetAlerts = asyncHandler(async (req: Request, res: Response) => {
+  const userId = req.user!._id as Types.ObjectId;
+  const query = req.validated?.query as ListBudgetAlertsQuery;
+
+  const filter: FilterQuery<IBudgetAlertLogDocument> = { userId };
+  if (query.month !== undefined) filter.month = query.month;
+  if (query.year !== undefined) filter.year = query.year;
+
+  const alerts = await BudgetAlertLog.find(filter)
+    .sort({ createdAt: -1 })
+    .limit(query.limit)
+    .populate('categoryId', 'name icon color')
+    .lean();
+
+  res.status(200).json({
+    success: true,
+    data: { alerts },
   });
 });
 
@@ -63,13 +87,24 @@ export const createBudget = asyncHandler(async (req: Request, res: Response) => 
     );
   }
 
+  let resolvedThresholds = alertThresholds;
+  if (!resolvedThresholds) {
+    const sysConfig = await SystemConfig.findOne({ key: 'platform_settings' })
+      .select('defaultBudgetThresholds')
+      .lean();
+    resolvedThresholds =
+      sysConfig?.defaultBudgetThresholds && sysConfig.defaultBudgetThresholds.length > 0
+        ? sysConfig.defaultBudgetThresholds
+        : [80, 100];
+  }
+
   const budget = await Budget.create({
     userId,
     categoryId: categoryId || null,
     month,
     year,
     limitAmount: roundMoney(limitAmount),
-    alertThresholds,
+    alertThresholds: resolvedThresholds,
     isActive,
   });
 

@@ -578,6 +578,19 @@ export const swaggerPaths: Record<string, unknown> = {
       responses: { 201: { description: 'Budget created' } },
     },
   },
+  '/api/budgets/alerts': {
+    get: {
+      tags: ['Budgets'],
+      summary: 'List recent triggered budget threshold alerts (US-17, US-32)',
+      security: bearerSecurity,
+      parameters: [
+        { in: 'query', name: 'month', schema: { type: 'integer', example: 12 } },
+        { in: 'query', name: 'year', schema: { type: 'integer', example: 2026 } },
+        { in: 'query', name: 'limit', schema: { type: 'integer', default: 20 } },
+      ],
+      responses: { 200: { description: 'Triggered budget threshold alerts history' } },
+    },
+  },
   '/api/budgets/{id}': {
     patch: {
       tags: ['Budgets'],
