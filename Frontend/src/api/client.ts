@@ -23,9 +23,16 @@ export class ApiError extends Error {
 
 let inFlightRefresh: Promise<string | null> | null = null;
 let onSessionExpiredHandler: (() => void) | null = null;
+let onTokenRefreshedHandler: ((newToken: string) => void) | null = null;
 
 export function registerSessionExpiredHandler(handler: () => void): void {
   onSessionExpiredHandler = handler;
+}
+
+export function registerTokenRefreshedHandler(
+  handler: (newToken: string) => void
+): void {
+  onTokenRefreshedHandler = handler;
 }
 
 /**
@@ -68,6 +75,7 @@ async function refreshAccessToken(): Promise<string | null> {
       }
 
       tokenStorage.setTokens(newAccess, newRefresh);
+      onTokenRefreshedHandler?.(newAccess);
       return newAccess;
     } catch {
       return null;
