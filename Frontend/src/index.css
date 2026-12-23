@@ -94,7 +94,9 @@
   }
 
   .fintara-card-sheen,
-  .fintara-float-gentle {
+  .fintara-float-gentle,
+  .fintara-marquee-up,
+  .fintara-marquee-down {
     animation: none;
   }
 }
@@ -192,5 +194,32 @@
   }
   50% {
     transform: translateY(-7px);
+  }
+}
+
+/* Fintara vertical marquee columns for Testimonials */
+.fintara-marquee-up {
+  animation: fintaraMarqueeUp 30s linear infinite;
+}
+
+.fintara-marquee-down {
+  animation: fintaraMarqueeDown 32s linear infinite;
+}
+
+@keyframes fintaraMarqueeUp {
+  0% {
+    transform: translateY(0%);
+  }
+  100% {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes fintaraMarqueeDown {
+  0% {
+    transform: translateY(-50%);
+  }
+  100% {
+    transform: translateY(0%);
   }
 }

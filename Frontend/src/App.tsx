@@ -3,6 +3,7 @@ import { ProtectedRoute } from './components/common/ProtectedRoute';
 import { AppShell } from './components/layout/AppShell';
 import { AuthProvider } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
+import { AIAssistantPage } from './pages/AIAssistantPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { BudgetsPage } from './pages/BudgetsPage';
 import { CategoriesPage } from './pages/CategoriesPage';
@@ -58,12 +59,7 @@ export function App() {
               <Route path="/recurring" element={<RecurringPage />} />
               <Route path="/budgets" element={<BudgetsPage />} />
               <Route path="/analytics" element={<AnalyticsPage />} />
-              <Route
-                path="/ai"
-                element={
-                  <ComingSoonSection title="AI Finance Assistant" step="Step 6" />
-                }
-              />
+              <Route path="/ai" element={<AIAssistantPage />} />
               <Route
                 path="/admin"
                 element={
