@@ -1,3 +1,9 @@
+import axios, {
+  AxiosError,
+  type AxiosRequestConfig,
+  type InternalAxiosRequestConfig,
+  type Method,
+} from 'axios';
 import { tokenStorage } from '../utils/storage';
 
 export const API_BASE_URL = (
@@ -35,6 +41,21 @@ export function registerTokenRefreshedHandler(
   onTokenRefreshedHandler = handler;
 }
 
+interface RetriableRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean;
+  skipAuth?: boolean;
+}
+
+export const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 30_000,
+});
+
+const refreshClient = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 15_000,
+});
+
 /**
  * Single-flight refresh rotation so parallel 401 responses never replay the same refresh token.
  */
@@ -50,23 +71,12 @@ async function refreshAccessToken(): Promise<string | null> {
 
   inFlightRefresh = (async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken }),
-      });
-
-      if (!res.ok) {
-        tokenStorage.clear();
-        onSessionExpiredHandler?.();
-        return null;
-      }
-
-      const json = (await res.json()) as {
+      const res = await refreshClient.post<{
         data?: { accessToken?: string; refreshToken?: string };
-      };
-      const newAccess = json.data?.accessToken;
-      const newRefresh = json.data?.refreshToken;
+      }>('/api/auth/refresh', { refreshToken });
+
+      const newAccess = res.data?.data?.accessToken;
+      const newRefresh = res.data?.data?.refreshToken;
 
       if (!newAccess || !newRefresh) {
         tokenStorage.clear();
@@ -78,6 +88,8 @@ async function refreshAccessToken(): Promise<string | null> {
       onTokenRefreshedHandler?.(newAccess);
       return newAccess;
     } catch {
+      tokenStorage.clear();
+      onSessionExpiredHandler?.();
       return null;
     } finally {
       inFlightRefresh = null;
@@ -87,76 +99,119 @@ async function refreshAccessToken(): Promise<string | null> {
   return inFlightRefresh;
 }
 
-export interface RequestOptions extends Omit<RequestInit, 'body'> {
+apiClient.interceptors.request.use((config: RetriableRequestConfig) => {
+  if (!config.skipAuth) {
+    const token = tokenStorage.getAccessToken();
+    if (token) {
+      config.headers.set('Authorization', `Bearer ${token}`);
+    }
+  }
+  return config;
+});
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    const originalConfig = error.config as RetriableRequestConfig | undefined;
+    if (
+      error.response?.status === 401 &&
+      originalConfig &&
+      !originalConfig.skipAuth &&
+      !originalConfig._retry
+    ) {
+      originalConfig._retry = true;
+      const renewedToken = await refreshAccessToken();
+      if (renewedToken) {
+        originalConfig.headers.set('Authorization', `Bearer ${renewedToken}`);
+        return apiClient.request(originalConfig);
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
+export interface RequestOptions {
+  method?: Method | string;
   body?: unknown;
+  headers?: Record<string, string>;
   skipAuth?: boolean;
+  responseType?: 'json' | 'blob';
+  signal?: AbortSignal;
+}
+
+async function toApiError(err: unknown): Promise<ApiError> {
+  if (err instanceof ApiError) return err;
+
+  if (axios.isAxiosError(err)) {
+    const status = err.response?.status ?? 0;
+    let message =
+      err.message || (status ? `Request failed (${status})` : 'Network error');
+    let details: ValidationIssue[] | undefined;
+
+    const payload = err.response?.data;
+    if (payload instanceof Blob) {
+      try {
+        const text = await payload.text();
+        const parsed = JSON.parse(text) as {
+          message?: string;
+          details?: ValidationIssue[];
+        };
+        if (parsed.message) message = parsed.message;
+        if (parsed.details) details = parsed.details;
+      } catch {
+        // Keep fallback message when error blob isn't JSON
+      }
+    } else if (payload && typeof payload === 'object') {
+      const parsed = payload as {
+        message?: string;
+        details?: ValidationIssue[];
+      };
+      if (parsed.message) message = parsed.message;
+      if (parsed.details) details = parsed.details;
+    }
+
+    return new ApiError(message, status, details);
+  }
+
+  return new ApiError(
+    err instanceof Error ? err.message : 'Unexpected request error',
+    0
+  );
 }
 
 export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {}
 ): Promise<T> {
-  const { body, skipAuth = false, headers: customHeaders, ...rest } = options;
+  const {
+    method = 'GET',
+    body,
+    headers: customHeaders = {},
+    skipAuth = false,
+    responseType = 'json',
+    signal,
+  } = options;
 
-  const makeHeaders = (tokenOverride?: string | null): Headers => {
-    const headers = new Headers(customHeaders);
-    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
-    if (!isFormData && body !== undefined && !headers.has('Content-Type')) {
-      headers.set('Content-Type', 'application/json');
-    }
-    if (!skipAuth) {
-      const token = tokenOverride ?? tokenStorage.getAccessToken();
-      if (token) {
-        headers.set('Authorization', `Bearer ${token}`);
-      }
-    }
-    return headers;
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+  const headers: Record<string, string> = { ...customHeaders };
+  if (!isFormData && body !== undefined && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const config: AxiosRequestConfig & { skipAuth?: boolean } = {
+    url: path,
+    method: method as Method,
+    data: body,
+    headers,
+    responseType,
+    signal,
+    skipAuth,
   };
 
-  const serializedBody =
-    body === undefined
-      ? undefined
-      : body instanceof FormData
-        ? body
-        : JSON.stringify(body);
-
-  let response = await fetch(`${API_BASE_URL}${path}`, {
-    ...rest,
-    headers: makeHeaders(),
-    body: serializedBody,
-  });
-
-  if (response.status === 401 && !skipAuth) {
-    const renewedToken = await refreshAccessToken();
-    if (renewedToken) {
-      response = await fetch(`${API_BASE_URL}${path}`, {
-        ...rest,
-        headers: makeHeaders(renewedToken),
-        body: serializedBody,
-      });
-    }
+  try {
+    const response = await apiClient.request<T>(config);
+    return response.data;
+  } catch (err) {
+    throw await toApiError(err);
   }
-
-  const contentType = response.headers.get('content-type') || '';
-  if (!response.ok) {
-    let message = `Request failed (${response.status})`;
-    let details: ValidationIssue[] | undefined;
-
-    if (contentType.includes('application/json')) {
-      const errJson = (await response.json()) as {
-        message?: string;
-        details?: ValidationIssue[];
-      };
-      if (errJson.message) message = errJson.message;
-      if (errJson.details) details = errJson.details;
-    }
-
-    throw new ApiError(message, response.status, details);
-  }
-
-  if (contentType.includes('application/json')) {
-    return (await response.json()) as T;
-  }
-
-  return (await response.blob()) as unknown as T;
 }

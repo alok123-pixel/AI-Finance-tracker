@@ -8,9 +8,12 @@ import {
   Sparkles,
   Wallet,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BrandLogo } from '../components/common/BrandLogo';
+import { RevealOnScroll } from '../components/common/RevealOnScroll';
 import { TiltParallaxCard } from '../components/common/TiltParallaxCard';
+import { StackedFinanceCards } from '../components/landing/StackedFinanceCards';
 import { useAuth } from '../context/AuthContext';
 
 const FEATURES = [
@@ -75,38 +78,55 @@ const STEPS = [
 
 export function LandingPage() {
   const { isAuthenticated } = useAuth();
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 18);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   return (
     <div className="min-h-screen bg-white text-zinc-900">
-      {/* Hero + Floating Pill Navbar */}
-      <div className="fintara-hero-bg pb-20 pt-5">
-        <header className="sticky top-4 z-30 mx-auto max-w-4xl px-4">
-          <nav className="fintara-pill-nav flex items-center justify-between rounded-full px-5 py-2.5">
-            <BrandLogo />
-            <div className="hidden items-center gap-7 text-sm font-medium text-zinc-600 md:flex">
-              <a href="#overview" className="transition hover:text-zinc-900">
-                Overview
-              </a>
-              <a href="#features" className="transition hover:text-zinc-900">
-                Features
-              </a>
-              <a href="#how-it-works" className="transition hover:text-zinc-900">
-                How It Works
-              </a>
-            </div>
-            <Link
-              to={isAuthenticated ? '/dashboard' : '/register'}
-              className="inline-flex items-center gap-2 rounded-full bg-forest px-4 py-2 text-sm font-semibold text-white transition hover:bg-forest-hover"
-            >
-              {isAuthenticated ? 'Dashboard' : 'Start for free'}
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-forest">
-                <ArrowRight className="h-3.5 w-3.5" />
-              </span>
-            </Link>
-          </nav>
-        </header>
+      {/* Persistent Floating Pill Navbar */}
+      <header className="pointer-events-none fixed inset-x-0 top-4 z-40 px-4">
+        <nav
+          className={`fintara-pill-nav pointer-events-auto mx-auto flex max-w-4xl items-center justify-between rounded-full px-5 py-2.5 transition-all duration-300 ${
+            isScrolled
+              ? 'border-emerald-200/80 bg-white/95 shadow-[0_14px_34px_-12px_rgba(2,44,34,0.16)]'
+              : ''
+          }`}
+        >
+          <BrandLogo />
+          <div className="hidden items-center gap-7 text-sm font-medium text-zinc-600 md:flex">
+            <a href="#overview" className="transition hover:text-zinc-900">
+              Overview
+            </a>
+            <a href="#features" className="transition hover:text-zinc-900">
+              Features
+            </a>
+            <a href="#how-it-works" className="transition hover:text-zinc-900">
+              How It Works
+            </a>
+          </div>
+          <Link
+            to={isAuthenticated ? '/dashboard' : '/register'}
+            className="fintara-cta-btn group inline-flex items-center gap-2 rounded-full bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-forest-hover"
+          >
+            <span>{isAuthenticated ? 'Dashboard' : 'Start for free'}</span>
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-forest transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:scale-105">
+              <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5" />
+            </span>
+          </Link>
+        </nav>
+      </header>
 
-        <section className="mx-auto max-w-5xl px-6 pt-16 text-center">
+      {/* Hero Section */}
+      <div className="fintara-hero-bg pb-20 pt-28 sm:pt-32">
+        <section className="mx-auto max-w-5xl px-6 text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200/90 bg-white/90 px-3.5 py-1 text-xs font-semibold text-emerald-900 shadow-xs">
             <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
             AI-Powered Personal Finance Manager
@@ -128,24 +148,25 @@ export function LandingPage() {
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link
               to={isAuthenticated ? '/dashboard' : '/register'}
-              className="inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-forest-hover"
+              className="fintara-cta-btn group inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-forest-hover"
             >
-              {isAuthenticated ? 'Open Dashboard' : 'Start for free'}
-              <ArrowRight className="h-4 w-4" />
+              <span>{isAuthenticated ? 'Open Dashboard' : 'Start for free'}</span>
+              <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1" />
             </Link>
             <Link
               to="/login"
-              className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-6 py-3 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-50"
+              className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-6 py-3 text-sm font-semibold text-zinc-800 transition-all duration-250 ease-out hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-mint-surface hover:shadow-sm active:translate-y-0 active:scale-[0.98]"
             >
               Sign in to account
             </Link>
           </div>
 
           {/* Fintara-Inspired Embedded Dashboard Preview */}
-          <div
-            id="overview"
-            className="mx-auto mt-14 max-w-4xl overflow-hidden rounded-2xl border border-zinc-200/90 bg-white text-left shadow-xl shadow-emerald-950/5"
-          >
+          <RevealOnScroll delayMs={120} direction="scale">
+            <div
+              id="overview"
+              className="mx-auto mt-14 max-w-4xl scroll-mt-24 overflow-hidden rounded-2xl border border-zinc-200/90 bg-white text-left shadow-xl shadow-emerald-950/5"
+            >
             <div className="flex items-center justify-between border-b border-zinc-100 bg-zinc-50/70 px-4 py-2.5">
               <div className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
@@ -206,13 +227,14 @@ export function LandingPage() {
                 </span>
               </div>
             </div>
-          </div>
+            </div>
+          </RevealOnScroll>
         </section>
       </div>
 
       {/* Features Grid */}
-      <section id="features" className="mx-auto max-w-5xl px-6 py-24">
-        <div className="text-center">
+      <section id="features" className="mx-auto max-w-5xl scroll-mt-24 px-6 py-24">
+        <RevealOnScroll className="text-center">
           <span className="inline-flex rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-600">
             Features
           </span>
@@ -222,25 +244,27 @@ export function LandingPage() {
               All in One Place.
             </span>
           </h2>
-        </div>
+        </RevealOnScroll>
 
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((item) => {
+          {FEATURES.map((item, idx) => {
             const Icon = item.icon;
             return (
-              <TiltParallaxCard key={item.title} className="p-6">
-                <span className="fintara-tilt-icon flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70 group-hover:bg-forest group-hover:text-white group-hover:ring-emerald-900/20 group-hover:shadow-md group-hover:shadow-emerald-950/15">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <div className="fintara-tilt-body">
-                  <h3 className="mt-4 text-base font-semibold text-zinc-900 transition-colors duration-200 group-hover:text-forest">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-zinc-500">
-                    {item.description}
-                  </p>
-                </div>
-              </TiltParallaxCard>
+              <RevealOnScroll key={item.title} delayMs={idx * 70}>
+                <TiltParallaxCard className="h-full p-6">
+                  <span className="fintara-tilt-icon flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70 group-hover:bg-forest group-hover:text-white group-hover:ring-emerald-900/20 group-hover:shadow-md group-hover:shadow-emerald-950/15">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <div className="fintara-tilt-body">
+                    <h3 className="mt-4 text-base font-semibold text-zinc-900 transition-colors duration-200 group-hover:text-forest">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-zinc-500">
+                      {item.description}
+                    </p>
+                  </div>
+                </TiltParallaxCard>
+              </RevealOnScroll>
             );
           })}
         </div>
@@ -249,10 +273,10 @@ export function LandingPage() {
       {/* How It Works */}
       <section
         id="how-it-works"
-        className="border-y border-zinc-100 bg-mint-surface/60 py-20"
+        className="scroll-mt-24 border-y border-zinc-100 bg-mint-surface/60 py-20"
       >
-        <div className="mx-auto max-w-5xl px-6">
-          <div className="text-center">
+        <div className="mx-auto max-w-6xl px-6">
+          <RevealOnScroll className="text-center">
             <span className="inline-flex rounded-full border border-emerald-200 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
               How It Works
             </span>
@@ -262,47 +286,63 @@ export function LandingPage() {
                 Three Steps.
               </span>
             </h2>
-          </div>
+          </RevealOnScroll>
 
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {STEPS.map((s) => (
-              <div key={s.step} className="fintara-card p-6">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-forest text-xs font-bold text-white">
-                  {s.step}
-                </span>
-                <h3 className="mt-4 text-lg font-semibold text-zinc-900">
-                  {s.title}
-                </h3>
-                <p className="mt-2 text-sm text-zinc-500">{s.description}</p>
-              </div>
-            ))}
+          <div className="mt-12 grid items-center gap-10 lg:grid-cols-12 lg:gap-8">
+            <div className="space-y-4 lg:col-span-5">
+              {STEPS.map((s, idx) => (
+                <RevealOnScroll key={s.step} delayMs={idx * 90} direction="left">
+                  <div className="fintara-card p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg hover:shadow-emerald-950/5">
+                    <div className="flex items-start gap-3.5">
+                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-forest text-xs font-bold text-white">
+                        {s.step}
+                      </span>
+                      <div>
+                        <h3 className="text-base font-semibold text-zinc-900">
+                          {s.title}
+                        </h3>
+                        <p className="mt-1 text-sm leading-relaxed text-zinc-500">
+                          {s.description}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </RevealOnScroll>
+              ))}
+            </div>
+
+            <RevealOnScroll delayMs={160} direction="scale" className="lg:col-span-7">
+              <StackedFinanceCards />
+            </RevealOnScroll>
           </div>
         </div>
       </section>
 
       {/* Bottom CTA */}
       <section className="mx-auto max-w-4xl px-6 py-20">
-        <div className="rounded-2xl border border-dashed border-emerald-300 bg-mint-surface p-10 text-center">
-          <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 sm:text-3xl">
-            Take complete control of your{' '}
-            <span className="font-serif-italic text-emerald-950">
-              financial future
-            </span>
-          </h2>
-          <p className="mx-auto mt-3 max-w-lg text-sm text-zinc-600">
-            Create your private account in seconds, verify your email, and start
-            tracking budgets with real-time alerts.
-          </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Link
-              to="/register"
-              className="inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-semibold text-white transition hover:bg-forest-hover"
-            >
-              Get started for free
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+        <RevealOnScroll direction="scale">
+          <div className="rounded-2xl border border-dashed border-emerald-300 bg-mint-surface p-10 text-center">
+            <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 sm:text-3xl">
+              Take complete control of your{' '}
+              <span className="font-serif-italic text-emerald-950">
+                financial future
+              </span>
+            </h2>
+            <p className="mx-auto mt-3 max-w-lg text-sm text-zinc-600">
+              Create your private account in seconds, verify your email, and start
+              tracking budgets with real-time alerts.
+            </p>
+            <div className="mt-6 flex justify-center gap-3">
+              <Link
+                to={isAuthenticated ? '/dashboard' : '/register'}
+                className="fintara-cta-btn group inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-forest-hover"
+              >
+                <span>Get started for free</span>
+                <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1" />
+              </Link>
+            </div>
           </div>
-        </div>
+        </RevealOnScroll>
       </section>
 
       <footer className="border-t border-zinc-100 bg-zinc-50/50 py-8">

@@ -3,6 +3,8 @@ import { ProtectedRoute } from './components/common/ProtectedRoute';
 import { AppShell } from './components/layout/AppShell';
 import { AuthProvider } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
+import { AnalyticsPage } from './pages/AnalyticsPage';
+import { BudgetsPage } from './pages/BudgetsPage';
 import { CategoriesPage } from './pages/CategoriesPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LandingPage } from './pages/LandingPage';
@@ -54,21 +56,8 @@ export function App() {
               <Route path="/transactions" element={<TransactionsPage />} />
               <Route path="/categories" element={<CategoriesPage />} />
               <Route path="/recurring" element={<RecurringPage />} />
-              <Route
-                path="/budgets"
-                element={
-                  <ComingSoonSection title="Budgets & Thresholds" step="Step 5" />
-                }
-              />
-              <Route
-                path="/analytics"
-                element={
-                  <ComingSoonSection
-                    title="Financial Analytics & Reports"
-                    step="Step 5"
-                  />
-                }
-              />
+              <Route path="/budgets" element={<BudgetsPage />} />
+              <Route path="/analytics" element={<AnalyticsPage />} />
               <Route
                 path="/ai"
                 element={

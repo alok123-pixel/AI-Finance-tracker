@@ -75,10 +75,10 @@ export function AppShell({ children }: { children?: ReactNode }) {
   return (
     <div className="flex min-h-screen bg-mint-surface/40">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-zinc-200/80 bg-white px-4 py-5 lg:flex">
+      <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-zinc-200/80 bg-white px-4 py-5 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto">
         <div>
           <div className="px-2">
-            <BrandLogo to="/dashboard" />
+            <BrandLogo to="/" />
           </div>
 
           <nav className="mt-7 space-y-1">
@@ -139,7 +139,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
           <aside className="relative z-10 flex w-64 flex-col justify-between bg-white px-4 py-5 shadow-xl">
             <div>
               <div className="flex items-center justify-between px-2">
-                <BrandLogo to="/dashboard" />
+                <BrandLogo to="/" />
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
@@ -201,7 +201,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
               >
                 <Menu className="h-4 w-4" />
               </button>
-              <BrandLogo to="/dashboard" />
+              <BrandLogo to="/" />
             </div>
 
             <TopPillNav items={QUICK_TABS} />
