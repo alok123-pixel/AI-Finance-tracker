@@ -16,10 +16,6 @@ const HIDDEN_TRANSFORM: Record<RevealDirection, string> = {
   scale: 'translate3d(0, 14px, 0) scale(0.95)',
 };
 
-/**
- * Reveals content once when scrolled into the viewport with GPU-friendly
- * opacity + transform transitions, respecting prefers-reduced-motion.
- */
 export function RevealOnScroll({
   children,
   className = '',

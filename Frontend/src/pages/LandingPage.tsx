@@ -15,6 +15,7 @@ import { RevealOnScroll } from '../components/common/RevealOnScroll';
 import { TiltParallaxCard } from '../components/common/TiltParallaxCard';
 import { StackedFinanceCards } from '../components/landing/StackedFinanceCards';
 import { TestimonialsSection } from '../components/landing/TestimonialsSection';
+import { FaqSection } from '../components/landing/FaqSection';
 import { useAuth } from '../context/AuthContext';
 
 const FEATURES = [
@@ -150,19 +151,39 @@ export function LandingPage() {
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              to={isAuthenticated ? '/dashboard' : '/register'}
-              className="fintara-cta-btn group inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-forest-hover"
-            >
-              <span>{isAuthenticated ? 'Open Dashboard' : 'Start for free'}</span>
-              <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1" />
-            </Link>
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-6 py-3 text-sm font-semibold text-zinc-800 transition-all duration-250 ease-out hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-mint-surface hover:shadow-sm active:translate-y-0 active:scale-[0.98]"
-            >
-              Sign in to account
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <Link
+                  to="/transactions"
+                  className="fintara-cta-btn group inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-forest-hover"
+                >
+                  <span>Manage Transactions</span>
+                  <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1" />
+                </Link>
+                <Link
+                  to="/ai"
+                  className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-6 py-3 text-sm font-semibold text-zinc-800 transition-all duration-250 ease-out hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-mint-surface hover:shadow-sm active:translate-y-0 active:scale-[0.98]"
+                >
+                  Ask AI Assistant
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/register"
+                  className="fintara-cta-btn group inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-forest-hover"
+                >
+                  <span>Start for free</span>
+                  <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1" />
+                </Link>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-6 py-3 text-sm font-semibold text-zinc-800 transition-all duration-250 ease-out hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-mint-surface hover:shadow-sm active:translate-y-0 active:scale-[0.98]"
+                >
+                  Sign in to account
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Fintara-Inspired Embedded Dashboard Preview */}
@@ -325,6 +346,9 @@ export function LandingPage() {
       {/* Testimonials Vertical Marquee */}
       <TestimonialsSection />
 
+      {/* Frequently Asked Questions */}
+      <FaqSection />
+
       {/* Bottom CTA */}
       <section className="mx-auto max-w-4xl px-6 py-20">
         <RevealOnScroll direction="scale">
@@ -341,10 +365,12 @@ export function LandingPage() {
             </p>
             <div className="mt-6 flex justify-center gap-3">
               <Link
-                to={isAuthenticated ? '/dashboard' : '/register'}
+                to={isAuthenticated ? '/analytics' : '/register'}
                 className="fintara-cta-btn group inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-forest-hover"
               >
-                <span>Get started for free</span>
+                <span>
+                  {isAuthenticated ? 'Explore Analytics' : 'Get started for free'}
+                </span>
                 <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1" />
               </Link>
             </div>
@@ -397,6 +423,11 @@ export function LandingPage() {
                         className="transition hover:text-zinc-800"
                       >
                         Testimonials
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#faqs" className="transition hover:text-zinc-800">
+                        FAQs
                       </a>
                     </li>
                   </ul>

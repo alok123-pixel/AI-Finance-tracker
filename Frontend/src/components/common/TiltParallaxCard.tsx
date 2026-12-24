@@ -18,7 +18,7 @@ const DEFAULT_STYLE = {
 
 /**
  * Interactive 3D tilt and multi-layer parallax card driven by CSS custom properties
- * so pointer movement stays smooth at 60fps without React re-renders.
+ *
  */
 export function TiltParallaxCard({
   children,
