@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  adminLogin,
   forgotPassword,
   login,
   logout,
@@ -35,6 +36,7 @@ router.post(
   resendVerification
 );
 router.post('/login', authRateLimiter, validate(loginSchema), login);
+router.post('/admin/login', authRateLimiter, validate(loginSchema), adminLogin);
 router.post('/refresh', validate(refreshTokenSchema), refreshSession);
 router.post('/logout', validate(refreshTokenSchema), logout);
 router.post('/forgot-password', authRateLimiter, validate(forgotPasswordSchema), forgotPassword);

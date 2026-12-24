@@ -20,7 +20,7 @@ export function LoginPage() {
   const [needsVerification, setNeedsVerification] = useState(false);
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={state?.from?.pathname || '/dashboard'} replace />;
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -54,12 +54,20 @@ export function LoginPage() {
       accentWord="FinTrack AI"
       subtitle="Access your private transactions, budgets, and AI insights."
       footer={
-        <>
-          Don&apos;t have an account?{' '}
-          <Link to="/register" className="font-semibold text-emerald-800 hover:underline">
-            Create one for free
-          </Link>
-        </>
+        <div className="space-y-1.5">
+          <p>
+            Don&apos;t have an account?{' '}
+            <Link to="/register" className="font-semibold text-emerald-800 hover:underline">
+              Create one for free
+            </Link>
+          </p>
+          <p className="text-[11px] text-zinc-400">
+            Platform administrator?{' '}
+            <Link to="/admin/login" className="font-semibold text-zinc-600 hover:text-forest hover:underline">
+              Admin Portal &rarr;
+            </Link>
+          </p>
+        </div>
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">

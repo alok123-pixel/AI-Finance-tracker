@@ -26,6 +26,7 @@ export interface IUser {
   passwordResetExpiresAt?: Date;
   currency: string;
   phone?: string;
+  avatarUrl?: string;
   notificationPrefs: INotificationPrefs;
   lastLoginAt?: Date;
   createdAt: Date;
@@ -102,6 +103,11 @@ const userSchema = new mongoose.Schema<IUserDocument>(
       type: String,
       trim: true,
       maxlength: 25,
+    },
+    avatarUrl: {
+      type: String,
+      trim: true,
+      maxlength: 500,
     },
     notificationPrefs: {
       emailBudgetAlerts: { type: Boolean, default: true },

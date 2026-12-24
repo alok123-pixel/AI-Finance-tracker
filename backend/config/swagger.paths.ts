@@ -158,7 +158,26 @@ export const swaggerPaths: Record<string, unknown> = {
       responses: {
         200: { description: 'Access and refresh tokens returned' },
         401: { description: 'Invalid credentials' },
-        403: { description: 'Account unverified or restricted' },
+        403: { description: 'Account unverified, restricted, or admin portal required' },
+      },
+    },
+  },
+  '/api/auth/admin/login': {
+    post: {
+      tags: ['Auth'],
+      summary: 'Dedicated Admin Portal login (role=admin only)',
+      requestBody: jsonBody({
+        type: 'object',
+        required: ['email', 'password'],
+        properties: {
+          email: { type: 'string', format: 'email', example: 'admin@example.com' },
+          password: { type: 'string', example: 'Password123' },
+        },
+      }),
+      responses: {
+        200: { description: 'Admin JWT access and refresh tokens returned' },
+        401: { description: 'Invalid credentials' },
+        403: { description: 'Administrator privileges required' },
       },
     },
   },
@@ -267,6 +286,28 @@ export const swaggerPaths: Record<string, unknown> = {
         },
       }),
       responses: { 200: { description: 'Password changed and sessions revoked' } },
+    },
+  },
+  '/api/users/announcements': {
+    get: {
+      tags: ['Users'],
+      summary: 'List active platform announcements for authenticated user (US-31)',
+      security: bearerSecurity,
+      responses: { 200: { description: 'Announcements feed returned' } },
+    },
+  },
+  '/api/users/me/avatar': {
+    post: {
+      tags: ['Users'],
+      summary: 'Upload or replace user profile avatar (JPG/PNG/WebP, max 2MB)',
+      security: bearerSecurity,
+      responses: { 200: { description: 'Updated user profile with avatarUrl' } },
+    },
+    delete: {
+      tags: ['Users'],
+      summary: 'Remove user profile avatar',
+      security: bearerSecurity,
+      responses: { 200: { description: 'Avatar removed from user profile' } },
     },
   },
 

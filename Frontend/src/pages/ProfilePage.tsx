@@ -1,15 +1,32 @@
-import { Bell, KeyRound, Loader2, Save, UserCheck } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import {
+  Bell,
+  Camera,
+  KeyRound,
+  Loader2,
+  Megaphone,
+  Save,
+  Trash2,
+  UserCheck,
+} from 'lucide-react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { changeMyPassword, updateMyProfile } from '../api/auth.api';
+import {
+  changeMyPassword,
+  removeMyAvatar,
+  updateMyProfile,
+  uploadMyAvatar,
+} from '../api/auth.api';
 import { ApiError } from '../api/client';
 import { FormAlert } from '../components/common/FormAlert';
 import { useAuth } from '../context/AuthContext';
+import { useSocket } from '../context/SocketContext';
+import { formatShortDate, resolveMediaUrl } from '../utils/formatters';
 
 const CURRENCIES = ['USD', 'INR', 'EUR', 'GBP', 'CAD', 'AUD'];
 
 export function ProfilePage() {
   const { user, updateLocalUser, logout } = useAuth();
+  const { allAnnouncements } = useSocket();
   const navigate = useNavigate();
 
   const [name, setName] = useState(user?.name || '');
@@ -28,6 +45,62 @@ export function ProfilePage() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMsg, setProfileMsg] = useState('');
   const [profileErr, setProfileErr] = useState('');
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const initials = (user?.name || 'U')
+    .split(' ')
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
+  const handleAvatarSelected = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setProfileErr('Please choose a JPG, PNG, or WebP image.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setProfileErr('Profile image must be 2MB or smaller.');
+      return;
+    }
+
+    setProfileErr('');
+    setProfileMsg('');
+    setUploadingAvatar(true);
+    try {
+      const res = await uploadMyAvatar(file);
+      updateLocalUser(res.data.user);
+      setProfileMsg('Profile image updated.');
+    } catch (err) {
+      setProfileErr(
+        err instanceof ApiError ? err.message : 'Failed to upload profile image.'
+      );
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setProfileErr('');
+    setProfileMsg('');
+    setUploadingAvatar(true);
+    try {
+      const res = await removeMyAvatar();
+      updateLocalUser(res.data.user);
+      setProfileMsg('Profile image removed.');
+    } catch (err) {
+      setProfileErr(
+        err instanceof ApiError ? err.message : 'Failed to remove profile image.'
+      );
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -127,6 +200,64 @@ export function ProfilePage() {
 
           {profileErr && <FormAlert type="error" message={profileErr} />}
           {profileMsg && <FormAlert type="success" message={profileMsg} />}
+
+          {/* Avatar Upload Row */}
+          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-zinc-100 bg-mint-surface/50 p-4">
+            <div className="relative">
+              {user?.avatarUrl ? (
+                <img
+                  src={resolveMediaUrl(user.avatarUrl)}
+                  alt={user.name}
+                  className="h-16 w-16 rounded-full border-2 border-emerald-200 object-cover shadow-xs"
+                />
+              ) : (
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-forest text-lg font-bold text-white shadow-xs">
+                  {initials}
+                </span>
+              )}
+              {uploadingAvatar && (
+                <span className="absolute inset-0 flex items-center justify-center rounded-full bg-zinc-950/40 text-white">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                </span>
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-zinc-900">Profile Photo</p>
+              <p className="text-xs text-zinc-500">
+                JPG, PNG, or WebP up to 2MB. Shown in your profile and navigation bar.
+              </p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleAvatarSelected}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploadingAvatar}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-forest px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-forest-hover disabled:opacity-60"
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                  {user?.avatarUrl ? 'Change Photo' : 'Upload Photo'}
+                </button>
+                {user?.avatarUrl && (
+                  <button
+                    type="button"
+                    disabled={uploadingAvatar}
+                    onClick={() => void handleRemoveAvatar()}
+                    className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-60"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
@@ -307,6 +438,51 @@ export function ProfilePage() {
             </button>
           </div>
         </form>
+
+        {/* Platform Announcements Card */}
+        <section className="fintara-card p-6">
+          <div className="flex items-center justify-between border-b border-zinc-100 pb-4">
+            <div className="flex items-center gap-2">
+              <Megaphone className="h-4 w-4 text-emerald-600" />
+              <div>
+                <h2 className="text-base font-semibold text-zinc-900">
+                  Platform Announcements
+                </h2>
+                <p className="text-xs text-zinc-500">
+                  Broadcast notices sent by platform administrators.
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 tabular-nums">
+              {allAnnouncements.length}
+            </span>
+          </div>
+
+          {allAnnouncements.length === 0 ? (
+            <p className="mt-4 rounded-xl border border-dashed border-zinc-200 py-8 text-center text-xs text-zinc-500">
+              No platform announcements have been broadcasted yet.
+            </p>
+          ) : (
+            <div className="mt-4 space-y-3">
+              {allAnnouncements.map((ann) => (
+                <div
+                  key={ann.eventId}
+                  className="rounded-xl border border-emerald-100 bg-mint-surface/60 p-4 text-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-semibold text-emerald-950">{ann.title}</h3>
+                    <span className="text-[11px] text-zinc-400">
+                      {formatShortDate(ann.timestamp)}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 leading-relaxed text-zinc-600">
+                    {ann.message}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
   );
 }

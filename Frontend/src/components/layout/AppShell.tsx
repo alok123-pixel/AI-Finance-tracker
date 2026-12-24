@@ -8,7 +8,6 @@ import {
   Menu,
   Megaphone,
   PieChart,
-  Shield,
   Tags,
   TriangleAlert,
   UserCheck,
@@ -19,6 +18,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
 import { BrandLogo } from '../common/BrandLogo';
+import { resolveMediaUrl } from '../../utils/formatters';
 import { NotificationBell } from './NotificationBell';
 import { TopPillNav } from './TopPillNav';
 
@@ -91,13 +91,6 @@ export function AppShell({ children }: { children?: ReactNode }) {
                 </NavLink>
               );
             })}
-
-            {user?.role === 'admin' && (
-              <NavLink to="/admin" className={navLinkClass}>
-                <Shield className="h-4 w-4" />
-                Admin Console
-              </NavLink>
-            )}
           </nav>
         </div>
 
@@ -163,16 +156,6 @@ export function AppShell({ children }: { children?: ReactNode }) {
                     </NavLink>
                   );
                 })}
-                {user?.role === 'admin' && (
-                  <NavLink
-                    to="/admin"
-                    onClick={() => setMobileOpen(false)}
-                    className={navLinkClass}
-                  >
-                    <Shield className="h-4 w-4" />
-                    Admin Console
-                  </NavLink>
-                )}
               </nav>
             </div>
             <button
@@ -212,9 +195,17 @@ export function AppShell({ children }: { children?: ReactNode }) {
                 to="/profile"
                 className="flex items-center gap-2 rounded-full border border-zinc-200 bg-white py-1 pl-1.5 pr-3 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-forest text-[11px] font-bold text-white">
-                  {initials}
-                </span>
+                {user?.avatarUrl ? (
+                  <img
+                    src={resolveMediaUrl(user.avatarUrl)}
+                    alt={user.name}
+                    className="h-7 w-7 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-forest text-[11px] font-bold text-white">
+                    {initials}
+                  </span>
+                )}
                 <span className="hidden sm:inline">{user?.name}</span>
               </Link>
             </div>

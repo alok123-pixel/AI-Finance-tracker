@@ -1,5 +1,10 @@
 import { apiRequest } from './client';
-import type { ApiResponse, NotificationPrefs, User } from '../types/api.types';
+import type {
+  AnnouncementItem,
+  ApiResponse,
+  NotificationPrefs,
+  User,
+} from '../types/api.types';
 
 export function verifyEmailWithOtp(payload: { email: string; otp: string }) {
   return apiRequest<ApiResponse<{ user: User }>>('/api/auth/verify-email', {
@@ -78,4 +83,25 @@ export function changeMyPassword(payload: {
       body: payload,
     }
   );
+}
+
+export function fetchUserAnnouncements() {
+  return apiRequest<ApiResponse<{ announcements: AnnouncementItem[] }>>(
+    '/api/users/announcements'
+  );
+}
+
+export function uploadMyAvatar(file: File) {
+  const formData = new FormData();
+  formData.append('avatar', file);
+  return apiRequest<ApiResponse<{ user: User }>>('/api/users/me/avatar', {
+    method: 'POST',
+    body: formData,
+  });
+}
+
+export function removeMyAvatar() {
+  return apiRequest<ApiResponse<{ user: User }>>('/api/users/me/avatar', {
+    method: 'DELETE',
+  });
 }

@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import type { FilterQuery, Types } from 'mongoose';
 import AIUsageLog from '../models/AIUsageLog.model.js';
+import Announcement from '../models/Announcement.model.js';
 import AuditLog, { type IAuditLogDocument } from '../models/AuditLog.model.js';
 import Budget from '../models/Budget.model.js';
 import Category from '../models/Category.model.js';
@@ -557,8 +558,22 @@ export const sendPlatformAnnouncement = asyncHandler(
       }
     }
 
+    const announcement = await Announcement.create({
+      title,
+      message,
+      targetRole,
+      sendEmail,
+      sendRealtime,
+      createdBy: adminUser._id as Types.ObjectId,
+    });
+
     if (sendRealtime) {
-      emitPlatformAnnouncement({ title, message });
+      emitPlatformAnnouncement({
+        eventId: String(announcement._id),
+        title,
+        message,
+        targetRole,
+      });
     }
 
     await recordAuditLog({
@@ -566,6 +581,7 @@ export const sendPlatformAnnouncement = asyncHandler(
       actorRole: adminUser.role,
       action: 'ADMIN_ANNOUNCEMENT_SENT',
       targetType: 'Announcement',
+      targetId: announcement._id as Types.ObjectId,
       metadata: {
         title,
         targetRole,

@@ -26,6 +26,7 @@ export interface User {
   isEmailVerified: boolean;
   currency: string;
   phone?: string;
+  avatarUrl?: string;
   notificationPrefs: NotificationPrefs;
   lastLoginAt?: string;
   createdAt?: string;
@@ -197,5 +198,14 @@ export interface PlatformAnnouncementEvent {
   eventId: string;
   title: string;
   message: string;
+  targetRole?: 'all' | 'user' | 'admin';
   timestamp: string;
+}
+
+export interface AnnouncementItem {
+  _id: string;
+  title: string;
+  message: string;
+  targetRole: 'all' | 'user' | 'admin';
+  createdAt: string;
 }

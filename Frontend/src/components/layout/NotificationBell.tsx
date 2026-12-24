@@ -4,11 +4,16 @@ import { fetchBudgetAlerts } from '../../api/budgets.api';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
 import type { BudgetAlertLogItem } from '../../types/api.types';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, formatShortDate } from '../../utils/formatters';
 
 export function NotificationBell() {
   const { user } = useAuth();
-  const { realtimeAlerts, announcements, dashboardRefresh, dismissAlert } = useSocket();
+  const {
+    realtimeAlerts,
+    allAnnouncements,
+    dashboardRefresh,
+    dismissAlert,
+  } = useSocket();
 
   const [open, setOpen] = useState(false);
   const [historyAlerts, setHistoryAlerts] = useState<BudgetAlertLogItem[]>([]);
@@ -33,12 +38,12 @@ export function NotificationBell() {
   }, [dashboardRefresh.count]);
 
   useEffect(() => {
-    const totalLive = realtimeAlerts.length + announcements.length;
+    const totalLive = realtimeAlerts.length + allAnnouncements.length;
     if (totalLive > prevRealtimeLenRef.current) {
       setUnreadCount((c) => c + (totalLive - prevRealtimeLenRef.current));
     }
     prevRealtimeLenRef.current = totalLive;
-  }, [realtimeAlerts.length, announcements.length]);
+  }, [realtimeAlerts.length, allAnnouncements.length]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -88,11 +93,16 @@ export function NotificationBell() {
           </div>
 
           <div className="max-h-80 divide-y divide-zinc-100 overflow-y-auto">
-            {announcements.map((ann) => (
+            {allAnnouncements.map((ann) => (
               <div key={ann.eventId} className="bg-emerald-50/40 px-4 py-3 text-xs">
-                <div className="flex items-center gap-1.5 font-semibold text-emerald-900">
-                  <Megaphone className="h-3.5 w-3.5 text-emerald-600" />
-                  {ann.title}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-900">
+                    <Megaphone className="h-3.5 w-3.5 text-emerald-600" />
+                    {ann.title}
+                  </span>
+                  <span className="text-[10px] text-zinc-400">
+                    {formatShortDate(ann.timestamp)}
+                  </span>
                 </div>
                 <p className="mt-1 text-zinc-600">{ann.message}</p>
               </div>
@@ -123,7 +133,7 @@ export function NotificationBell() {
 
             {historyAlerts.length === 0 &&
             realtimeAlerts.length === 0 &&
-            announcements.length === 0 ? (
+            allAnnouncements.length === 0 ? (
               <div className="px-4 py-8 text-center text-xs text-zinc-500">
                 No budget threshold alerts yet. You&apos;re on track!
               </div>

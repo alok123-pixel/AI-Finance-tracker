@@ -1,9 +1,13 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AdminShell } from './components/admin/AdminShell';
+import { ProtectedAdminRoute } from './components/admin/ProtectedAdminRoute';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
 import { AppShell } from './components/layout/AppShell';
+import { AdminAuthProvider } from './context/AdminAuthContext';
 import { AuthProvider } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
 import { AIAssistantPage } from './pages/AIAssistantPage';
+import { AdminPage } from './pages/AdminPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { BudgetsPage } from './pages/BudgetsPage';
 import { CategoriesPage } from './pages/CategoriesPage';
@@ -12,66 +16,61 @@ import { LandingPage } from './pages/LandingPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RecurringPage } from './pages/RecurringPage';
 import { TransactionsPage } from './pages/TransactionsPage';
+import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
 
-function ComingSoonSection({ title, step }: { title: string; step: string }) {
-  return (
-    <div className="fintara-card p-8 text-center">
-      <span className="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-        {step}
-      </span>
-      <h2 className="mt-3 text-xl font-semibold text-zinc-900">{title}</h2>
-      <p className="mt-1 text-sm text-zinc-500">
-        Navigation shell is wired. This workspace view will be implemented in {step}.
-      </p>
-    </div>
-  );
-}
-
 export function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <SocketProvider>
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/verify-email" element={<VerifyEmailPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <AdminAuthProvider>
+            <Routes>
+              {/* Public & User Auth Routes */}
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/verify-email" element={<VerifyEmailPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-            <Route
-              element={
-                <ProtectedRoute>
-                  <AppShell />
-                </ProtectedRoute>
-              }
-            >
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/transactions" element={<TransactionsPage />} />
-              <Route path="/categories" element={<CategoriesPage />} />
-              <Route path="/recurring" element={<RecurringPage />} />
-              <Route path="/budgets" element={<BudgetsPage />} />
-              <Route path="/analytics" element={<AnalyticsPage />} />
-              <Route path="/ai" element={<AIAssistantPage />} />
+              {/* User Workspace Routes (completely free of Admin console) */}
               <Route
-                path="/admin"
                 element={
-                  <ProtectedRoute requireAdmin>
-                    <ComingSoonSection title="Admin Governance Console" step="Step 7" />
+                  <ProtectedRoute>
+                    <AppShell />
                   </ProtectedRoute>
                 }
-              />
-            </Route>
+              >
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/transactions" element={<TransactionsPage />} />
+                <Route path="/categories" element={<CategoriesPage />} />
+                <Route path="/recurring" element={<RecurringPage />} />
+                <Route path="/budgets" element={<BudgetsPage />} />
+                <Route path="/analytics" element={<AnalyticsPage />} />
+                <Route path="/ai" element={<AIAssistantPage />} />
+              </Route>
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+              {/* Isolated Admin Portal Routes */}
+              <Route path="/admin/login" element={<AdminLoginPage />} />
+              <Route
+                element={
+                  <ProtectedAdminRoute>
+                    <AdminShell />
+                  </ProtectedAdminRoute>
+                }
+              >
+                <Route path="/admin" element={<AdminPage />} />
+              </Route>
+
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </AdminAuthProvider>
         </SocketProvider>
       </AuthProvider>
     </BrowserRouter>

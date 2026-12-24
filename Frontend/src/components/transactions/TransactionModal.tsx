@@ -1,6 +1,5 @@
-import { Loader2, Sparkles, X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { suggestExpenseCategory } from '../../api/ai.api';
 import { ApiError } from '../../api/client';
 import { createTransaction, updateTransaction } from '../../api/transactions.api';
 import type {
@@ -41,10 +40,6 @@ export function TransactionModal({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('card');
   const [notes, setNotes] = useState('');
 
-  const [aiSuggestedCategoryId, setAiSuggestedCategoryId] = useState<string | undefined>();
-  const [aiNote, setAiNote] = useState('');
-  const [aiLoading, setAiLoading] = useState(false);
-
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -56,8 +51,6 @@ export function TransactionModal({
   useEffect(() => {
     if (!open) return;
     setErrorMsg('');
-    setAiNote('');
-    setAiSuggestedCategoryId(undefined);
 
     if (editing) {
       setType(editing.type);
@@ -93,38 +86,6 @@ export function TransactionModal({
 
   if (!open) return null;
 
-  const handleAISuggest = async () => {
-    if (description.trim().length < 2) {
-      setErrorMsg('Enter a short description (2+ chars) for AI category suggestion.');
-      return;
-    }
-    setErrorMsg('');
-    setAiNote('');
-    setAiLoading(true);
-
-    try {
-      const numAmount = Number(amount);
-      const res = await suggestExpenseCategory({
-        description: description.trim(),
-        ...(Number.isFinite(numAmount) && numAmount > 0 ? { amount: numAmount } : {}),
-      });
-      const sug = res.data.suggestion;
-      setCategoryId(sug.categoryId);
-      setAiSuggestedCategoryId(sug.categoryId);
-      setAiNote(
-        `AI suggested "${sug.categoryName}" (${Math.round(sug.confidence * 100)}% confidence) — ${sug.reason}. You can confirm or change it below.`
-      );
-    } catch (err) {
-      setErrorMsg(
-        err instanceof ApiError
-          ? err.message
-          : 'AI suggestion is unavailable right now. Please select a category manually.'
-      );
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
@@ -157,7 +118,6 @@ export function TransactionModal({
           date,
           paymentMethod,
           notes: notes.trim(),
-          ...(aiSuggestedCategoryId ? { aiSuggestedCategoryId } : {}),
         });
       }
 
@@ -197,10 +157,7 @@ export function TransactionModal({
               <button
                 key={t}
                 type="button"
-                onClick={() => {
-                  setType(t);
-                  setAiNote('');
-                }}
+                onClick={() => setType(t)}
                 className={`rounded-full py-1.5 text-xs font-semibold capitalize transition ${
                   type === t
                     ? t === 'income'
@@ -246,26 +203,9 @@ export function TransactionModal({
           </div>
 
           <div>
-            <div className="flex items-center justify-between">
-              <label className="block text-xs font-semibold text-zinc-700">
-                Description
-              </label>
-              {type === 'expense' && (
-                <button
-                  type="button"
-                  onClick={handleAISuggest}
-                  disabled={aiLoading}
-                  className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-60"
-                >
-                  {aiLoading ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <Sparkles className="h-3 w-3" />
-                  )}
-                  AI Suggest Category
-                </button>
-              )}
-            </div>
+            <label className="block text-xs font-semibold text-zinc-700">
+              Description
+            </label>
             <input
               type="text"
               maxLength={240}
@@ -275,12 +215,6 @@ export function TransactionModal({
               className="mt-1 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-emerald-500"
             />
           </div>
-
-          {aiNote && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
-              {aiNote}
-            </div>
-          )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>

@@ -3,7 +3,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   Loader2,
-  Plus,
   Sparkles,
   Wallet,
 } from 'lucide-react';
@@ -191,14 +190,6 @@ export function DashboardPage() {
                 </option>
               ))}
             </select>
-
-            <Link
-              to="/transactions"
-              className="inline-flex items-center gap-1.5 rounded-full bg-forest px-4 py-2 text-xs font-semibold text-white transition hover:bg-forest-hover"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add Transaction
-            </Link>
           </div>
         </div>
 

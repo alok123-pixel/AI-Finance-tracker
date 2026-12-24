@@ -114,15 +114,19 @@ export function emitAIStreamError(
 }
 
 export function emitPlatformAnnouncement(payload: {
+  eventId?: string;
   title: string;
   message: string;
+  targetRole?: 'all' | 'user' | 'admin';
 }): void {
   const io = getIO();
   if (!io) return;
 
   io.emit(SOCKET_EVENTS.PLATFORM_ANNOUNCEMENT, {
-    eventId: crypto.randomUUID(),
-    ...payload,
+    eventId: payload.eventId || crypto.randomUUID(),
+    title: payload.title,
+    message: payload.message,
+    targetRole: payload.targetRole || 'all',
     timestamp: new Date().toISOString(),
   });
 }

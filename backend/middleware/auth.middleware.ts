@@ -38,7 +38,7 @@ export const authenticate = asyncHandler(
     }
 
     const user = await User.findById(decoded.sub).select(
-      '_id name email role status isEmailVerified currency phone notificationPrefs lastLoginAt'
+      '_id name email role status isEmailVerified currency phone avatarUrl notificationPrefs lastLoginAt'
     );
 
     if (!user) {

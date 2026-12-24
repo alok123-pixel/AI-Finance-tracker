@@ -49,6 +49,7 @@ function formatUserResponse(user: IUserDocument) {
     isEmailVerified: user.isEmailVerified,
     currency: user.currency,
     phone: user.phone,
+    avatarUrl: user.avatarUrl,
     notificationPrefs: user.notificationPrefs,
     lastLoginAt: user.lastLoginAt,
   };
@@ -232,9 +233,17 @@ export const resendVerification = asyncHandler(async (req: Request, res: Respons
   });
 });
 
-export const login = asyncHandler(async (req: Request, res: Response) => {
-  const { email, password } = req.body as LoginInput;
-
+async function authenticatePortalSession({
+  email,
+  password,
+  portal,
+  req,
+}: {
+  email: string;
+  password: string;
+  portal: 'user' | 'admin';
+  req: Request;
+}) {
   const user = await User.findOne({ email }).select('+passwordHash');
   if (!user || !(await comparePassword(password, user.passwordHash))) {
     throw new AppError('Invalid email or password', 401);
@@ -246,6 +255,20 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
 
   if (!user.isEmailVerified) {
     throw new AppError('Please verify your email address before logging in', 403);
+  }
+
+  if (portal === 'admin' && user.role !== 'admin') {
+    throw new AppError(
+      'Access denied. Administrator credentials are required for this portal.',
+      403
+    );
+  }
+
+  if (portal === 'user' && user.role === 'admin') {
+    throw new AppError(
+      'Administrator accounts are separate from user accounts. Please sign in at /admin/login.',
+      403
+    );
   }
 
   if (user.role !== 'admin' && (await isMaintenanceModeEnabled())) {
@@ -260,19 +283,44 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
   await recordAuditLog({
     actorId: user._id as Types.ObjectId,
     actorRole: user.role,
-    action: 'USER_LOGIN',
+    action: portal === 'admin' ? 'ADMIN_LOGIN' : 'USER_LOGIN',
     targetType: 'User',
     targetId: user._id as Types.ObjectId,
     ip: req.ip,
   });
 
+  return { user: formatUserResponse(user), ...tokens };
+}
+
+export const login = asyncHandler(async (req: Request, res: Response) => {
+  const { email, password } = req.body as LoginInput;
+  const session = await authenticatePortalSession({
+    email,
+    password,
+    portal: 'user',
+    req,
+  });
+
   res.status(200).json({
     success: true,
     message: 'Login successful',
-    data: {
-      user: formatUserResponse(user),
-      ...tokens,
-    },
+    data: session,
+  });
+});
+
+export const adminLogin = asyncHandler(async (req: Request, res: Response) => {
+  const { email, password } = req.body as LoginInput;
+  const session = await authenticatePortalSession({
+    email,
+    password,
+    portal: 'admin',
+    req,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: 'Admin authentication successful',
+    data: session,
   });
 });
 
