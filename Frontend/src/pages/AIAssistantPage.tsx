@@ -6,7 +6,7 @@ import {
   Send,
   Sparkles,
   Trash2,
-  Zap,
+  // Zap,
 } from 'lucide-react';
 import {
   useCallback,
@@ -30,7 +30,7 @@ import { FormAlert } from '../components/common/FormAlert';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import type { AIConversationSummary } from '../types/api.types';
-import { formatPercent, formatShortDate } from '../utils/formatters';
+import { /* formatPercent, */ formatShortDate } from '../utils/formatters';
 
 interface ChatMessageItem {
   id: string;
@@ -78,7 +78,7 @@ export function AIAssistantPage() {
   const currency = user?.currency || 'USD';
 
   const [activeTab, setActiveTab] = useState<'chat' | 'studio'>('chat');
-  const [usage, setUsage] = useState<AIUsageSummary | null>(null);
+  const [, setUsage] = useState<AIUsageSummary | null>(null);
 
   // Conversations & chat state
   const [conversations, setConversations] = useState<AIConversationSummary[]>([]);
@@ -321,9 +321,9 @@ export function AIAssistantPage() {
     }
   };
 
-  const reqPct = usage
-    ? Math.min(100, (usage.usedToday.requests / usage.dailyRequestLimit) * 100)
-    : 0;
+  // const reqPct = usage
+  //   ? Math.min(100, (usage.usedToday.requests / usage.dailyRequestLimit) * 100)
+  //   : 0;
 
   return (
     <div className="space-y-6">
@@ -339,6 +339,7 @@ export function AIAssistantPage() {
           </p>
         </div>
 
+        {/* Temporarily hidden from UI per request
         {usage && (
           <div className="fintara-card min-w-[230px] px-4 py-3">
             <div className="flex items-center justify-between gap-3 text-xs">
@@ -364,33 +365,48 @@ export function AIAssistantPage() {
             </p>
           </div>
         )}
+        */}
       </div>
 
       {/* Mode Tabs + Disclaimer */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white p-1 shadow-2xs">
+        <div className="relative grid grid-cols-2 rounded-full border border-zinc-200/90 bg-zinc-100/80 p-1 shadow-2xs">
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-full bg-white shadow-sm ring-1 ring-zinc-200/70 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              activeTab === 'studio' ? 'translate-x-full' : 'translate-x-0'
+            }`}
+          />
           <button
             type="button"
             onClick={() => setActiveTab('chat')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+            className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors duration-200 ${
               activeTab === 'chat'
-                ? 'bg-forest text-white shadow-xs'
-                : 'text-zinc-600 hover:text-zinc-900'
+                ? 'text-forest'
+                : 'text-zinc-500 hover:text-zinc-800'
             }`}
           >
-            <Bot className="h-3.5 w-3.5" />
+            <Bot
+              className={`h-3.5 w-3.5 transition-colors duration-200 ${
+                activeTab === 'chat' ? 'text-emerald-700' : 'text-zinc-400'
+              }`}
+            />
             Conversational Q&amp;A
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('studio')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+            className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors duration-200 ${
               activeTab === 'studio'
-                ? 'bg-forest text-white shadow-xs'
-                : 'text-zinc-600 hover:text-zinc-900'
+                ? 'text-forest'
+                : 'text-zinc-500 hover:text-zinc-800'
             }`}
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Sparkles
+              className={`h-3.5 w-3.5 transition-colors duration-200 ${
+                activeTab === 'studio' ? 'text-emerald-700' : 'text-zinc-400'
+              }`}
+            />
             Insights Studio
           </button>
         </div>

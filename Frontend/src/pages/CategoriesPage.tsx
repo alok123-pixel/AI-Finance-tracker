@@ -1,4 +1,13 @@
-import { Loader2, Lock, Pencil, Plus, Trash2, X } from 'lucide-react';
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Loader2,
+  Lock,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   createCategory,
@@ -139,21 +148,50 @@ export function CategoriesPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex rounded-full border border-zinc-200 bg-white p-1">
-            {(['all', 'expense', 'income'] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setFilterType(t)}
-                className={`rounded-full px-3.5 py-1 text-xs font-semibold capitalize transition ${
-                  filterType === t
-                    ? 'bg-emerald-500 text-white'
-                    : 'text-zinc-600 hover:text-zinc-900'
-                }`}
-              >
-                {t}
-              </button>
-            ))}
+          <div className="relative grid grid-cols-3 rounded-full border border-zinc-200/90 bg-zinc-100/80 p-1">
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc((100%-8px)/3)] rounded-full bg-white shadow-sm ring-1 ring-zinc-200/70 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                filterType === 'all'
+                  ? 'translate-x-0'
+                  : filterType === 'expense'
+                    ? 'translate-x-full'
+                    : 'translate-x-[200%]'
+              }`}
+            />
+            {(['all', 'expense', 'income'] as const).map((t) => {
+              const active = filterType === t;
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setFilterType(t)}
+                  className={`relative z-10 inline-flex items-center justify-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition-colors duration-200 ${
+                    active
+                      ? t === 'income'
+                        ? 'text-forest'
+                        : 'text-zinc-900'
+                      : 'text-zinc-500 hover:text-zinc-800'
+                  }`}
+                >
+                  {t === 'expense' && (
+                    <ArrowDownRight
+                      className={`h-3.5 w-3.5 transition-colors duration-200 ${
+                        active ? 'text-rose-500' : 'text-zinc-400'
+                      }`}
+                    />
+                  )}
+                  {t === 'income' && (
+                    <ArrowUpRight
+                      className={`h-3.5 w-3.5 transition-colors duration-200 ${
+                        active ? 'text-emerald-700' : 'text-zinc-400'
+                      }`}
+                    />
+                  )}
+                  {t}
+                </button>
+              );
+            })}
           </div>
 
           <button
@@ -192,11 +230,11 @@ export function CategoriesPage() {
                 {customCategories.map((cat) => (
                   <div
                     key={cat._id}
-                    className="fintara-card flex items-center justify-between p-4"
+                    className="group fintara-card fintara-card-interactive fintara-fade-slide flex items-center justify-between p-4"
                   >
                     <div className="flex items-center gap-3">
                       <span
-                        className="h-4 w-4 rounded-full"
+                        className="h-4 w-4 rounded-full transition-transform duration-300 group-hover:scale-125"
                         style={{ backgroundColor: cat.color }}
                       />
                       <div>
@@ -248,11 +286,11 @@ export function CategoriesPage() {
               {systemCategories.map((cat) => (
                 <div
                   key={cat._id}
-                  className="fintara-card flex items-center justify-between bg-zinc-50/40 p-4"
+                  className="group fintara-card fintara-card-interactive fintara-fade-slide flex items-center justify-between bg-zinc-50/40 p-4"
                 >
                   <div className="flex items-center gap-3">
                     <span
-                      className="h-4 w-4 rounded-full"
+                      className="h-4 w-4 rounded-full transition-transform duration-300 group-hover:scale-125"
                       style={{ backgroundColor: cat.color }}
                     />
                     <div>
@@ -296,21 +334,45 @@ export function CategoriesPage() {
               {modalErr && <FormAlert type="error" message={modalErr} />}
 
               {!editing && (
-                <div className="grid grid-cols-2 gap-1 rounded-full border border-zinc-200 bg-zinc-50 p-1">
-                  {(['expense', 'income'] as const).map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setType(t)}
-                      className={`rounded-full py-1.5 text-xs font-semibold capitalize transition ${
-                        type === t
-                          ? 'bg-forest text-white'
-                          : 'text-zinc-600 hover:text-zinc-900'
-                      }`}
-                    >
-                      {t}
-                    </button>
-                  ))}
+                <div className="relative grid grid-cols-2 rounded-full border border-zinc-200/90 bg-zinc-100/80 p-1">
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-full bg-white shadow-sm ring-1 ring-zinc-200/70 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      type === 'income' ? 'translate-x-full' : 'translate-x-0'
+                    }`}
+                  />
+                  {(['expense', 'income'] as const).map((t) => {
+                    const active = type === t;
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setType(t)}
+                        className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold capitalize transition-colors duration-200 ${
+                          active
+                            ? t === 'income'
+                              ? 'text-forest'
+                              : 'text-zinc-900'
+                            : 'text-zinc-500 hover:text-zinc-800'
+                        }`}
+                      >
+                        {t === 'expense' ? (
+                          <ArrowDownRight
+                            className={`h-3.5 w-3.5 transition-colors duration-200 ${
+                              active ? 'text-rose-500' : 'text-zinc-400'
+                            }`}
+                          />
+                        ) : (
+                          <ArrowUpRight
+                            className={`h-3.5 w-3.5 transition-colors duration-200 ${
+                              active ? 'text-emerald-700' : 'text-zinc-400'
+                            }`}
+                          />
+                        )}
+                        {t}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
 

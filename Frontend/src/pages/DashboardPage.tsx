@@ -208,12 +208,12 @@ export function DashboardPage() {
           <>
             {/* 4 Fintara KPI Cards */}
             <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="fintara-card p-5">
+              <div className="group fintara-card fintara-card-glow fintara-fade-slide p-5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-zinc-500">
                     Monthly Income
                   </span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 transition-transform duration-300 group-hover:scale-110">
                     <ArrowUpRight className="h-4 w-4" />
                   </span>
                 </div>
@@ -231,12 +231,12 @@ export function DashboardPage() {
                 </div>
               </div>
 
-              <div className="fintara-card p-5">
+              <div className="group fintara-card fintara-card-glow fintara-fade-slide p-5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-zinc-500">
                     Monthly Expense
                   </span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-50 text-rose-600 transition-transform duration-300 group-hover:scale-110">
                     <ArrowDownRight className="h-4 w-4" />
                   </span>
                 </div>
@@ -254,12 +254,12 @@ export function DashboardPage() {
                 </div>
               </div>
 
-              <div className="fintara-card p-5">
+              <div className="group fintara-card fintara-card-glow fintara-fade-slide p-5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-zinc-500">
                     Net Savings
                   </span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 transition-transform duration-300 group-hover:scale-110">
                     <Wallet className="h-4 w-4" />
                   </span>
                 </div>
@@ -274,12 +274,12 @@ export function DashboardPage() {
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-forest p-5 text-white shadow-sm">
+              <div className="group fintara-card-glow fintara-fade-slide rounded-2xl bg-forest p-5 text-white shadow-sm">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-emerald-200">
                     {year} Yearly Net
                   </span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-emerald-300">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-emerald-300 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12">
                     <Sparkles className="h-4 w-4" />
                   </span>
                 </div>
@@ -297,7 +297,7 @@ export function DashboardPage() {
 
             {/* Charts Row */}
             <section className="grid gap-5 lg:grid-cols-3">
-              <div className="fintara-card p-6 lg:col-span-2">
+              <div className="fintara-card fintara-card-glow fintara-fade-slide p-6 lg:col-span-2">
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-base font-semibold text-zinc-900">
@@ -355,7 +355,7 @@ export function DashboardPage() {
                 </div>
               </div>
 
-              <div className="fintara-card p-6">
+              <div className="fintara-card fintara-card-glow fintara-fade-slide p-6">
                 <h2 className="text-base font-semibold text-zinc-900">
                   Expense Distribution
                 </h2>
@@ -419,7 +419,7 @@ export function DashboardPage() {
 
             {/* Bottom Row: Budgets + Recent Transactions */}
             <section className="grid gap-5 lg:grid-cols-2">
-              <div className="fintara-card p-6">
+              <div className="fintara-card fintara-card-glow fintara-fade-slide p-6">
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-base font-semibold text-zinc-900">
@@ -492,7 +492,7 @@ export function DashboardPage() {
                 )}
               </div>
 
-              <div className="fintara-card p-6">
+              <div className="fintara-card fintara-card-glow fintara-fade-slide p-6">
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-base font-semibold text-zinc-900">

@@ -276,7 +276,10 @@ export function RecurringPage() {
               typeof rule.categoryId === 'object' ? rule.categoryId : null;
             const isIncome = rule.type === 'income';
             return (
-              <div key={rule._id} className="fintara-card p-5">
+              <div
+                key={rule._id}
+                className="group fintara-card fintara-card-interactive fintara-fade-slide p-5"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">

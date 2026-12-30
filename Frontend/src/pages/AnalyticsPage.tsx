@@ -337,21 +337,45 @@ export function AnalyticsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 p-1">
-              {(['expense', 'income'] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setDistType(t)}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold capitalize transition ${
-                    distType === t
-                      ? 'bg-forest text-white shadow-xs'
-                      : 'text-zinc-600 hover:text-zinc-900'
-                  }`}
-                >
-                  {t}
-                </button>
-              ))}
+            <div className="relative grid grid-cols-2 rounded-full border border-zinc-200/90 bg-zinc-100/80 p-1">
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-full bg-white shadow-sm ring-1 ring-zinc-200/70 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  distType === 'income' ? 'translate-x-full' : 'translate-x-0'
+                }`}
+              />
+              {(['expense', 'income'] as const).map((t) => {
+                const active = distType === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setDistType(t)}
+                    className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition-colors duration-200 ${
+                      active
+                        ? t === 'income'
+                          ? 'text-forest'
+                          : 'text-zinc-900'
+                        : 'text-zinc-500 hover:text-zinc-800'
+                    }`}
+                  >
+                    {t === 'expense' ? (
+                      <ArrowDownRight
+                        className={`h-3.5 w-3.5 transition-colors duration-200 ${
+                          active ? 'text-rose-500' : 'text-zinc-400'
+                        }`}
+                      />
+                    ) : (
+                      <ArrowUpRight
+                        className={`h-3.5 w-3.5 transition-colors duration-200 ${
+                          active ? 'text-emerald-700' : 'text-zinc-400'
+                        }`}
+                      />
+                    )}
+                    {t}
+                  </button>
+                );
+              })}
             </div>
 
             <button
@@ -417,7 +441,7 @@ export function AnalyticsPage() {
         <>
           {/* Monthly KPIs */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="fintara-card p-5">
+            <div className="fintara-card fintara-card-interactive fintara-fade-slide p-5">
               <span className="text-xs font-medium text-zinc-500">
                 {periodLabel} Income
               </span>
@@ -429,7 +453,7 @@ export function AnalyticsPage() {
               </p>
             </div>
 
-            <div className="fintara-card p-5">
+            <div className="fintara-card fintara-card-interactive fintara-fade-slide p-5">
               <span className="text-xs font-medium text-zinc-500">
                 {periodLabel} Expense
               </span>
@@ -441,7 +465,7 @@ export function AnalyticsPage() {
               </p>
             </div>
 
-            <div className="fintara-card p-5">
+            <div className="fintara-card fintara-card-interactive fintara-fade-slide p-5">
               <span className="text-xs font-medium text-zinc-500">
                 Net Cashflow ({MONTH_OPTIONS[month - 1]})
               </span>
@@ -459,7 +483,7 @@ export function AnalyticsPage() {
               </p>
             </div>
 
-            <div className="fintara-card border-emerald-200 bg-mint-surface/70 p-5">
+            <div className="fintara-card fintara-card-interactive fintara-fade-slide border-emerald-200 bg-mint-surface/70 p-5">
               <span className="text-xs font-medium text-emerald-900">
                 Savings Rate ({MONTH_OPTIONS[month - 1]})
               </span>
@@ -476,7 +500,7 @@ export function AnalyticsPage() {
           {/* Charts Grid */}
           <div className="grid gap-6 lg:grid-cols-12">
             {/* Monthly Cashflow & Net Trend */}
-            <div className="fintara-card p-6 lg:col-span-7">
+            <div className="fintara-card fintara-card-interactive fintara-fade-slide p-6 lg:col-span-7">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-semibold text-zinc-900">
@@ -555,7 +579,7 @@ export function AnalyticsPage() {
             </div>
 
             {/* Category Distribution */}
-            <div className="fintara-card p-6 lg:col-span-5">
+            <div className="fintara-card fintara-card-interactive fintara-fade-slide p-6 lg:col-span-5">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-semibold capitalize text-zinc-900">

@@ -1,4 +1,4 @@
-import { Loader2, X } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Loader2, X } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ApiError } from '../../api/client';
 import { createTransaction, updateTransaction } from '../../api/transactions.api';
@@ -151,24 +151,46 @@ export function TransactionModal({
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           {errorMsg && <FormAlert type="error" message={errorMsg} />}
 
-          {/* Type Segmented Toggle */}
-          <div className="grid grid-cols-2 gap-1 rounded-full border border-zinc-200 bg-zinc-50 p-1">
-            {(['expense', 'income'] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setType(t)}
-                className={`rounded-full py-1.5 text-xs font-semibold capitalize transition ${
-                  type === t
-                    ? t === 'income'
-                      ? 'bg-emerald-500 text-white shadow-xs'
-                      : 'bg-forest text-white shadow-xs'
-                    : 'text-zinc-600 hover:text-zinc-900'
-                }`}
-              >
-                {t}
-              </button>
-            ))}
+          {/* Smooth Sliding Type Segmented Toggle */}
+          <div className="relative grid grid-cols-2 rounded-full border border-zinc-200/90 bg-zinc-100/80 p-1">
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-full bg-white shadow-sm ring-1 ring-zinc-200/70 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                type === 'income' ? 'translate-x-full' : 'translate-x-0'
+              }`}
+            />
+            {(['expense', 'income'] as const).map((t) => {
+              const active = type === t;
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setType(t)}
+                  className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold capitalize transition-colors duration-200 ${
+                    active
+                      ? t === 'income'
+                        ? 'text-forest'
+                        : 'text-zinc-900'
+                      : 'text-zinc-500 hover:text-zinc-800'
+                  }`}
+                >
+                  {t === 'expense' ? (
+                    <ArrowDownRight
+                      className={`h-3.5 w-3.5 transition-colors duration-200 ${
+                        active ? 'text-rose-500' : 'text-zinc-400'
+                      }`}
+                    />
+                  ) : (
+                    <ArrowUpRight
+                      className={`h-3.5 w-3.5 transition-colors duration-200 ${
+                        active ? 'text-emerald-700' : 'text-zinc-400'
+                      }`}
+                    />
+                  )}
+                  {t}
+                </button>
+              );
+            })}
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">

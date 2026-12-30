@@ -353,21 +353,49 @@ export function BudgetsPage() {
           </select>
         </div>
 
-        <div className="flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 p-1">
-          {(['all', 'active', 'paused'] as const).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setStatusFilter(tab)}
-              className={`rounded-full px-3 py-1 text-xs font-semibold capitalize transition ${
-                statusFilter === tab
-                  ? 'bg-forest text-white shadow-xs'
-                  : 'text-zinc-600 hover:text-zinc-900'
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
+        <div className="relative grid grid-cols-3 rounded-full border border-zinc-200/90 bg-zinc-100/80 p-1">
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc((100%-8px)/3)] rounded-full bg-white shadow-sm ring-1 ring-zinc-200/70 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              statusFilter === 'all'
+                ? 'translate-x-0'
+                : statusFilter === 'active'
+                  ? 'translate-x-full'
+                  : 'translate-x-[200%]'
+            }`}
+          />
+          {(['all', 'active', 'paused'] as const).map((tab) => {
+            const active = statusFilter === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setStatusFilter(tab)}
+                className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition-colors duration-200 ${
+                  active
+                    ? tab === 'active'
+                      ? 'text-forest'
+                      : 'text-zinc-900'
+                    : 'text-zinc-500 hover:text-zinc-800'
+                }`}
+              >
+                {tab !== 'all' && (
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full transition-colors duration-200 ${
+                      tab === 'active'
+                        ? active
+                          ? 'bg-emerald-600'
+                          : 'bg-zinc-400'
+                        : active
+                          ? 'bg-amber-500'
+                          : 'bg-zinc-400'
+                    }`}
+                  />
+                )}
+                {tab}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -377,7 +405,7 @@ export function BudgetsPage() {
 
       {/* KPI Strip */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="fintara-card p-5">
+        <div className="fintara-card fintara-card-interactive fintara-fade-slide p-5">
           <span className="text-xs font-medium text-zinc-500">Active Budgets</span>
           <p className="mt-2 text-2xl font-bold text-zinc-900 tabular-nums">
             {summary.activeCount}{' '}
@@ -388,7 +416,7 @@ export function BudgetsPage() {
           <p className="mt-1 text-xs text-zinc-500">Monitored for {periodLabel}</p>
         </div>
 
-        <div className="fintara-card p-5">
+        <div className="fintara-card fintara-card-interactive fintara-fade-slide p-5">
           <span className="text-xs font-medium text-zinc-500">
             Category Cap Allocated
           </span>
@@ -400,7 +428,7 @@ export function BudgetsPage() {
           </p>
         </div>
 
-        <div className="fintara-card p-5">
+        <div className="fintara-card fintara-card-interactive fintara-fade-slide p-5">
           <span className="text-xs font-medium text-zinc-500">
             Category Budget Spent
           </span>
@@ -416,7 +444,7 @@ export function BudgetsPage() {
           </p>
         </div>
 
-        <div className="fintara-card p-5">
+        <div className="fintara-card fintara-card-interactive fintara-fade-slide p-5">
           <span className="text-xs font-medium text-zinc-500">
             Attention Needed
           </span>
@@ -511,25 +539,60 @@ export function BudgetsPage() {
           Loading monthly budgets...
         </div>
       ) : filteredBudgets.length === 0 ? (
-        <div className="fintara-card p-12 text-center">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
-            <Wallet className="h-5 w-5" />
-          </span>
-          <h2 className="mt-4 text-base font-semibold text-zinc-900">
-            No budgets found for {periodLabel}
-          </h2>
-          <p className="mx-auto mt-1 max-w-md text-sm text-zinc-500">
-            Create an overall monthly spending cap or per-category budget to get real-time 80% and 100% alerts.
-          </p>
-          <button
-            type="button"
-            onClick={() => openCreateModal()}
-            className="mt-5 inline-flex items-center gap-2 rounded-full bg-forest px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-forest-hover"
-          >
-            <Plus className="h-4 w-4" />
-            Create Your First Budget
-          </button>
-        </div>
+        budgets.length > 0 && statusFilter !== 'all' ? (
+          <div className="fintara-card p-12 text-center">
+            <span
+              className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${
+                statusFilter === 'paused'
+                  ? 'bg-zinc-100 text-zinc-600'
+                  : 'bg-emerald-50 text-emerald-700'
+              }`}
+            >
+              {statusFilter === 'paused' ? (
+                <PauseCircle className="h-5 w-5" />
+              ) : (
+                <PlayCircle className="h-5 w-5" />
+              )}
+            </span>
+            <h2 className="mt-4 text-base font-semibold text-zinc-900">
+              {statusFilter === 'paused'
+                ? `No paused budgets for ${periodLabel}`
+                : `No active budgets for ${periodLabel}`}
+            </h2>
+            <p className="mx-auto mt-1 max-w-md text-sm text-zinc-500">
+              {statusFilter === 'paused'
+                ? 'All your budgets for this period are currently active. You can pause any budget from its card actions.'
+                : 'All your budgets for this period are currently paused. Resume a budget or view all budgets to manage them.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setStatusFilter('all')}
+              className="mt-5 inline-flex items-center gap-2 rounded-full bg-forest px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-forest-hover"
+            >
+              View All Budgets
+            </button>
+          </div>
+        ) : (
+          <div className="fintara-card p-12 text-center">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+              <Wallet className="h-5 w-5" />
+            </span>
+            <h2 className="mt-4 text-base font-semibold text-zinc-900">
+              No budgets found for {periodLabel}
+            </h2>
+            <p className="mx-auto mt-1 max-w-md text-sm text-zinc-500">
+              Create an overall monthly spending cap or per-category budget to get real-time 80% and 100% alerts.
+            </p>
+            <button
+              type="button"
+              onClick={() => openCreateModal()}
+              className="mt-5 inline-flex items-center gap-2 rounded-full bg-forest px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-forest-hover"
+            >
+              <Plus className="h-4 w-4" />
+              Create Your First Budget
+            </button>
+          </div>
+        )
       ) : (
         <div className="space-y-4">
           {/* Featured Overall Monthly Cap Card */}
@@ -686,7 +749,7 @@ function BudgetCard({
 
   return (
     <div
-      className={`fintara-card p-5 transition ${
+      className={`group fintara-card fintara-card-interactive fintara-fade-slide p-5 ${
         featured ? 'border-emerald-200 bg-mint-surface/70' : ''
       } ${!budget.isActive ? 'opacity-75' : ''}`}
     >

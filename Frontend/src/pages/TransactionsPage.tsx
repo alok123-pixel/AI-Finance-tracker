@@ -238,19 +238,19 @@ export function TransactionsPage() {
 
       {/* Summary Strip */}
       <section className="grid gap-4 sm:grid-cols-3">
-        <div className="fintara-card p-4">
+        <div className="fintara-card fintara-card-glow fintara-fade-slide p-4">
           <span className="text-xs font-medium text-zinc-500">Filtered Income</span>
           <p className="mt-1 text-xl font-bold text-emerald-700 tabular-nums">
             +{formatCurrency(summary.totalIncome, currency)}
           </p>
         </div>
-        <div className="fintara-card p-4">
+        <div className="fintara-card fintara-card-glow fintara-fade-slide p-4">
           <span className="text-xs font-medium text-zinc-500">Filtered Expense</span>
           <p className="mt-1 text-xl font-bold text-zinc-900 tabular-nums">
             -{formatCurrency(summary.totalExpense, currency)}
           </p>
         </div>
-        <div className="fintara-card p-4">
+        <div className="fintara-card fintara-card-glow fintara-fade-slide p-4">
           <span className="text-xs font-medium text-zinc-500">
             Filtered Net ({summary.filteredCount} items)
           </span>
@@ -424,7 +424,7 @@ export function TransactionsPage() {
                     typeof tx.categoryId === 'object' ? tx.categoryId : null;
                   const isIncome = tx.type === 'income';
                   return (
-                    <tr key={tx._id} className="transition hover:bg-mint-surface/50">
+                    <tr key={tx._id} className="fintara-row-spotlight">
                       <td className="whitespace-nowrap px-4 py-3 text-zinc-600">
                         {formatShortDate(tx.date)}
                       </td>
