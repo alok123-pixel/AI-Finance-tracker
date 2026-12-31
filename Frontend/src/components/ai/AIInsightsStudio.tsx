@@ -10,7 +10,7 @@ import {
   RotateCw,
   Sparkles,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   detectSpendingAnomalies,
@@ -24,6 +24,7 @@ import {
 } from '../../api/ai.api';
 import { createBudget } from '../../api/budgets.api';
 import { ApiError } from '../../api/client';
+import { getCached, setCached } from '../../utils/apiCache';
 import { formatCurrency, formatPercent, formatShortDate } from '../../utils/formatters';
 import { FormAlert } from '../common/FormAlert';
 
@@ -88,6 +89,33 @@ export function AIInsightsStudio({
 
   const yearOptions = Array.from({ length: 5 }, (_, i) => currentYear - 2 + i);
   const periodLabel = `${MONTH_OPTIONS[month - 1]} ${year}`;
+  const AI_CACHE_TTL_MS = 10 * 60_000;
+
+  // Restore cached reports when switching periods or returning to Insights Studio
+  useEffect(() => {
+    setSummaryData(
+      getCached<MonthlySummaryInsightResult>(`ai:narrative:${month}-${year}`)
+    );
+    setSummaryError('');
+    setHabitsData(
+      getCached<SpendingHabitInsightsResult>(`ai:habits:${month}-${year}`)
+    );
+    setHabitsError('');
+    setAnomalyData(
+      getCached<SpendingAnomaliesResult>(`ai:anomalies:${month}-${year}`)
+    );
+    setAnomalyError('');
+  }, [month, year]);
+
+  useEffect(() => {
+    setBudgetData(
+      getCached<BudgetSuggestionsResult>(
+        `ai:budgets:${month}-${year}:${lookbackMonths}`
+      )
+    );
+    setBudgetError('');
+    setAppliedCategoryIds({});
+  }, [month, year, lookbackMonths]);
 
   const runMonthlySummary = async () => {
     setSummaryLoading(true);
@@ -95,6 +123,7 @@ export function AIInsightsStudio({
     try {
       const res = await fetchMonthlySummaryInsight({ month, year });
       setSummaryData(res.data);
+      setCached(`ai:narrative:${month}-${year}`, res.data, AI_CACHE_TTL_MS);
       onUsageChanged();
     } catch (err) {
       setSummaryError(
@@ -113,6 +142,7 @@ export function AIInsightsStudio({
     try {
       const res = await fetchSpendingHabitInsights({ month, year });
       setHabitsData(res.data);
+      setCached(`ai:habits:${month}-${year}`, res.data, AI_CACHE_TTL_MS);
       onUsageChanged();
     } catch (err) {
       setHabitsError(
@@ -136,6 +166,11 @@ export function AIInsightsStudio({
         lookbackMonths,
       });
       setBudgetData(res.data);
+      setCached(
+        `ai:budgets:${month}-${year}:${lookbackMonths}`,
+        res.data,
+        AI_CACHE_TTL_MS
+      );
       onUsageChanged();
     } catch (err) {
       setBudgetError(
@@ -192,6 +227,7 @@ export function AIInsightsStudio({
     try {
       const res = await detectSpendingAnomalies({ month, year });
       setAnomalyData(res.data);
+      setCached(`ai:anomalies:${month}-${year}`, res.data, AI_CACHE_TTL_MS);
       onUsageChanged();
     } catch (err) {
       setAnomalyError(

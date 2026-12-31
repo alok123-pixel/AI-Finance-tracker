@@ -15,6 +15,7 @@ import {
 } from '../../api/admin.api';
 import { ApiError } from '../../api/client';
 import { useAdminAuth } from '../../context/AdminAuthContext';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import type { Pagination, UserRole, UserStatus } from '../../types/api.types';
 import { formatShortDate } from '../../utils/formatters';
 import { FormAlert } from '../common/FormAlert';
@@ -48,6 +49,7 @@ export function AdminUsersTab() {
     totalPages: 1,
   });
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [roleFilter, setRoleFilter] = useState<UserRole | ''>('');
   const [statusFilter, setStatusFilter] = useState<UserStatus | ''>('');
   const [verifiedFilter, setVerifiedFilter] = useState<'true' | 'false' | ''>('');
@@ -67,7 +69,7 @@ export function AdminUsersTab() {
     try {
       setErrorMsg('');
       const res = await fetchAdminUsers({
-        ...(search.trim() ? { search: search.trim() } : {}),
+        ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
         ...(roleFilter ? { role: roleFilter } : {}),
         ...(statusFilter ? { status: statusFilter } : {}),
         ...(verifiedFilter ? { isEmailVerified: verifiedFilter } : {}),
@@ -83,7 +85,7 @@ export function AdminUsersTab() {
     } finally {
       setLoading(false);
     }
-  }, [search, roleFilter, statusFilter, verifiedFilter, page]);
+  }, [debouncedSearch, roleFilter, statusFilter, verifiedFilter, page]);
 
   useEffect(() => {
     void loadUsers();

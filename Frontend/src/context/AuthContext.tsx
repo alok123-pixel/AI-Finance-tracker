@@ -12,6 +12,7 @@ import {
   registerTokenRefreshedHandler,
 } from '../api/client';
 import type { ApiResponse, User } from '../types/api.types';
+import { clearAllCache } from '../utils/apiCache';
 import { tokenStorage } from '../utils/storage';
 
 interface LoginPayload {
@@ -49,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearSession = useCallback(() => {
     tokenStorage.clear();
+    clearAllCache();
     setUser(null);
     setAccessToken(null);
   }, []);

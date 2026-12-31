@@ -24,12 +24,14 @@ import { CsvImportModal } from '../components/transactions/CsvImportModal';
 import { TransactionModal } from '../components/transactions/TransactionModal';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import type {
   Category,
   Pagination,
   Transaction,
   TransactionType,
 } from '../types/api.types';
+import { invalidateCachePrefix } from '../utils/apiCache';
 import { formatCurrency, formatShortDate } from '../utils/formatters';
 
 export function TransactionsPage() {
@@ -54,6 +56,7 @@ export function TransactionsPage() {
 
   // Filters
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [type, setType] = useState<TransactionType | ''>('');
   const [categoryId, setCategoryId] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -80,7 +83,7 @@ export function TransactionsPage() {
       ...(endDate ? { endDate } : {}),
       ...(minAmount !== '' ? { minAmount: Number(minAmount) } : {}),
       ...(maxAmount !== '' ? { maxAmount: Number(maxAmount) } : {}),
-      ...(search.trim() ? { search: search.trim() } : {}),
+      ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
       sortBy,
       sortOrder,
       ...(includePagination ? { page, limit: 15 } : {}),
@@ -92,7 +95,7 @@ export function TransactionsPage() {
       endDate,
       minAmount,
       maxAmount,
-      search,
+      debouncedSearch,
       sortBy,
       sortOrder,
       page,
@@ -140,6 +143,8 @@ export function TransactionsPage() {
     if (!window.confirm('Delete this transaction permanently?')) return;
     try {
       await deleteTransaction(id);
+      invalidateCachePrefix('dashboard:');
+      invalidateCachePrefix('analytics:');
       void loadData();
     } catch (err) {
       setErrorMsg(
@@ -528,13 +533,21 @@ export function TransactionsPage() {
         categories={categories}
         editing={editingTx}
         onClose={() => setTxModalOpen(false)}
-        onSaved={() => void loadData()}
+        onSaved={() => {
+          invalidateCachePrefix('dashboard:');
+          invalidateCachePrefix('analytics:');
+          void loadData();
+        }}
       />
 
       <CsvImportModal
         open={csvModalOpen}
         onClose={() => setCsvModalOpen(false)}
-        onImported={() => void loadData()}
+        onImported={() => {
+          invalidateCachePrefix('dashboard:');
+          invalidateCachePrefix('analytics:');
+          void loadData();
+        }}
       />
     </div>
   );

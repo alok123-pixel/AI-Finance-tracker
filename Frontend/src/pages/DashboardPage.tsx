@@ -2,7 +2,6 @@ import {
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
-  Loader2,
   Sparkles,
   Wallet,
 } from 'lucide-react';
@@ -34,6 +33,7 @@ import type {
   MonthlyTrendItem,
   Transaction,
 } from '../types/api.types';
+import { getCached, setCached } from '../utils/apiCache';
 import {
   formatCurrency,
   formatPercent,
@@ -101,6 +101,22 @@ export function DashboardPage() {
   const [error, setError] = useState('');
 
   const loadDashboard = useCallback(async () => {
+    const cacheKey = `dashboard:overview:${month}-${year}`;
+    const cached = getCached<{
+      overview: AnalyticsOverview;
+      distribution: CategoryDistributionItem[];
+      trends: MonthlyTrendItem[];
+      recentTransactions: Transaction[];
+    }>(cacheKey);
+
+    if (cached) {
+      setOverview(cached.overview);
+      setDistribution(cached.distribution);
+      setTrends(cached.trends);
+      setRecentTransactions(cached.recentTransactions);
+      setLoading(false);
+    }
+
     try {
       setError('');
       const [ovRes, distRes, trendRes, txRes] = await Promise.all([
@@ -109,14 +125,23 @@ export function DashboardPage() {
         fetchMonthlyTrends({ months: 6 }),
         fetchTransactions({ limit: 5, sortBy: 'date', sortOrder: 'desc' }),
       ]);
-      setOverview(ovRes.data);
-      setDistribution(distRes.data.items);
-      setTrends(trendRes.data.trends);
-      setRecentTransactions(txRes.data.transactions);
+      const payload = {
+        overview: ovRes.data,
+        distribution: distRes.data.items,
+        trends: trendRes.data.trends,
+        recentTransactions: txRes.data.transactions,
+      };
+      setOverview(payload.overview);
+      setDistribution(payload.distribution);
+      setTrends(payload.trends);
+      setRecentTransactions(payload.recentTransactions);
+      setCached(cacheKey, payload, 60_000);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to load dashboard data.'
-      );
+      if (!cached) {
+        setError(
+          err instanceof Error ? err.message : 'Unable to load dashboard data.'
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -200,9 +225,130 @@ export function DashboardPage() {
         )}
 
         {loading && !overview ? (
-          <div className="flex items-center justify-center py-20 text-sm text-zinc-500">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin text-emerald-600" />
-            Loading your financial overview...
+          <div className="space-y-6" aria-busy="true" aria-label="Loading dashboard">
+            {/* KPI Skeleton Strip */}
+            <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="fintara-card p-5">
+                  <div className="flex items-center justify-between">
+                    <div className="h-3.5 w-24 animate-pulse rounded-full bg-zinc-200/80" />
+                    <div className="h-8 w-8 animate-pulse rounded-full bg-zinc-100" />
+                  </div>
+                  <div className="mt-3.5 h-7 w-32 animate-pulse rounded-lg bg-zinc-200/90" />
+                  <div className="mt-3 flex items-center justify-between">
+                    <div className="h-3 w-16 animate-pulse rounded-full bg-zinc-100" />
+                    <div className="h-5 w-16 animate-pulse rounded-full bg-emerald-50" />
+                  </div>
+                </div>
+              ))}
+              <div className="rounded-2xl bg-forest/90 p-5 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <div className="h-3.5 w-24 animate-pulse rounded-full bg-white/20" />
+                  <div className="h-8 w-8 animate-pulse rounded-full bg-white/15" />
+                </div>
+                <div className="mt-3.5 h-7 w-32 animate-pulse rounded-lg bg-white/25" />
+                <div className="mt-3 flex items-center justify-between">
+                  <div className="h-3 w-14 animate-pulse rounded-full bg-white/15" />
+                  <div className="h-5 w-16 animate-pulse rounded-full bg-white/20" />
+                </div>
+              </div>
+            </section>
+
+            {/* Charts Row Skeleton */}
+            <section className="grid gap-5 lg:grid-cols-3">
+              <div className="fintara-card p-6 lg:col-span-2">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-2">
+                    <div className="h-4 w-40 animate-pulse rounded-full bg-zinc-200/85" />
+                    <div className="h-3 w-52 animate-pulse rounded-full bg-zinc-100" />
+                  </div>
+                  <div className="h-3.5 w-24 animate-pulse rounded-full bg-emerald-50" />
+                </div>
+                <div className="mt-6 flex h-64 items-end justify-between gap-4 px-2 pb-2">
+                  {[55, 78, 48, 86, 64, 92].map((h, idx) => (
+                    <div key={idx} className="flex flex-1 items-end justify-center gap-1.5">
+                      <div
+                        className="w-4 animate-pulse rounded-t-md bg-emerald-100/90"
+                        style={{ height: `${h}%` }}
+                      />
+                      <div
+                        className="w-4 animate-pulse rounded-t-md bg-zinc-200/80"
+                        style={{ height: `${Math.max(25, h - 18)}%` }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="fintara-card p-6">
+                <div className="space-y-2">
+                  <div className="h-4 w-36 animate-pulse rounded-full bg-zinc-200/85" />
+                  <div className="h-3 w-44 animate-pulse rounded-full bg-zinc-100" />
+                </div>
+                <div className="mt-6 flex justify-center">
+                  <div className="h-40 w-40 animate-pulse rounded-full border-[18px] border-zinc-100 bg-white" />
+                </div>
+                <div className="mt-5 space-y-2.5">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="flex items-center justify-between">
+                      <div className="h-3 w-24 animate-pulse rounded-full bg-zinc-100" />
+                      <div className="h-3 w-14 animate-pulse rounded-full bg-zinc-200/80" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Bottom Row Skeleton */}
+            <section className="grid gap-5 lg:grid-cols-2">
+              <div className="fintara-card p-6">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-2">
+                    <div className="h-4 w-32 animate-pulse rounded-full bg-zinc-200/85" />
+                    <div className="h-3 w-48 animate-pulse rounded-full bg-zinc-100" />
+                  </div>
+                  <div className="h-3.5 w-16 animate-pulse rounded-full bg-emerald-50" />
+                </div>
+                <div className="mt-5 space-y-4">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="space-y-2">
+                      <div className="flex justify-between">
+                        <div className="h-3 w-28 animate-pulse rounded-full bg-zinc-200/80" />
+                        <div className="h-3 w-24 animate-pulse rounded-full bg-zinc-100" />
+                      </div>
+                      <div className="h-2 w-full animate-pulse rounded-full bg-zinc-100" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="fintara-card p-6">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-2">
+                    <div className="h-4 w-36 animate-pulse rounded-full bg-zinc-200/85" />
+                    <div className="h-3 w-44 animate-pulse rounded-full bg-zinc-100" />
+                  </div>
+                  <div className="h-3.5 w-16 animate-pulse rounded-full bg-emerald-50" />
+                </div>
+                <div className="mt-5 space-y-3">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between rounded-xl border border-zinc-100 px-3.5 py-2.5"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="h-8 w-8 animate-pulse rounded-full bg-zinc-100" />
+                        <div className="space-y-1.5">
+                          <div className="h-3 w-28 animate-pulse rounded-full bg-zinc-200/85" />
+                          <div className="h-2.5 w-20 animate-pulse rounded-full bg-zinc-100" />
+                        </div>
+                      </div>
+                      <div className="h-3.5 w-16 animate-pulse rounded-full bg-zinc-200/80" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
           </div>
         ) : (
           <>

@@ -18,6 +18,7 @@ import {
 import { ApiError } from '../api/client';
 import { FormAlert } from '../components/common/FormAlert';
 import type { Category, TransactionType } from '../types/api.types';
+import { getCached, invalidateCachePrefix, setCached } from '../utils/apiCache';
 
 const COLOR_SWATCHES = [
   '#10b981',
@@ -47,14 +48,24 @@ export function CategoriesPage() {
   const [modalErr, setModalErr] = useState('');
 
   const loadCategories = useCallback(async () => {
+    const cacheKey = 'categories:all';
+    const cached = getCached<Category[]>(cacheKey);
+    if (cached) {
+      setCategories(cached);
+      setLoading(false);
+    }
+
     try {
       setErrorMsg('');
       const res = await fetchCategories({ includeInactive: true });
       setCategories(res.data.categories);
+      setCached(cacheKey, res.data.categories, 60_000);
     } catch (err) {
-      setErrorMsg(
-        err instanceof ApiError ? err.message : 'Failed to load categories.'
-      );
+      if (!cached) {
+        setErrorMsg(
+          err instanceof ApiError ? err.message : 'Failed to load categories.'
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -111,6 +122,7 @@ export function CategoriesPage() {
         });
       }
       setModalOpen(false);
+      invalidateCachePrefix('categories:');
       void loadCategories();
     } catch (err) {
       setModalErr(

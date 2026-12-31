@@ -3,6 +3,7 @@ import {
   BarChart3,
   Bot,
   CalendarClock,
+  ChevronRight,
   LayoutGrid,
   LogOut,
   Menu,
@@ -193,20 +194,38 @@ export function AppShell({ children }: { children?: ReactNode }) {
               <NotificationBell />
               <Link
                 to="/profile"
-                className="flex items-center gap-2 rounded-full border border-zinc-200 bg-white py-1 pl-1.5 pr-3 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50"
+                className="group relative flex items-center gap-2.5 overflow-hidden rounded-full border border-zinc-200/85 bg-white py-1 pl-1.5 pr-3 text-xs font-semibold text-zinc-800 shadow-2xs transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-zinc-300 hover:bg-zinc-50/90 hover:shadow-[0_10px_24px_-12px_rgba(24,24,27,0.22)] active:translate-y-0"
               >
-                {user?.avatarUrl ? (
-                  <img
-                    src={resolveMediaUrl(user.avatarUrl)}
-                    alt={user.name}
-                    className="h-7 w-7 rounded-full object-cover"
-                  />
-                ) : (
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-forest text-[11px] font-bold text-white">
-                    {initials}
+                {/* Glass sheen sweep on hover */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-zinc-200/45 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full"
+                />
+
+                <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-900 shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110">
+                  {user?.avatarUrl ? (
+                    <img
+                      src={resolveMediaUrl(user.avatarUrl)}
+                      alt={user.name}
+                      className="h-full w-full rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-zinc-800 to-zinc-950 text-[11px] font-bold tracking-wide text-white">
+                      {initials}
+                    </span>
+                  )}
+                </span>
+
+                <span className="relative hidden flex-col text-left leading-tight sm:flex">
+                  <span className="max-w-[120px] truncate text-xs font-semibold text-zinc-900">
+                    {user?.name}
                   </span>
-                )}
-                <span className="hidden sm:inline">{user?.name}</span>
+                  <span className="text-[10px] font-medium text-zinc-500 transition-colors duration-200 group-hover:text-zinc-700">
+                    Profile
+                  </span>
+                </span>
+
+                <ChevronRight className="relative hidden h-3.5 w-3.5 text-zinc-400 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1 group-hover:text-zinc-800 sm:block" />
               </Link>
             </div>
           </div>

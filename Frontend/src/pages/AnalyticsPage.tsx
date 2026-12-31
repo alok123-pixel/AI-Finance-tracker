@@ -43,6 +43,7 @@ import type {
   MonthlyTrendItem,
   TransactionType,
 } from '../types/api.types';
+import { getCached, setCached } from '../utils/apiCache';
 import {
   formatCurrency,
   formatPercent,
@@ -177,6 +178,22 @@ export function AnalyticsPage() {
       return;
     }
 
+    const cacheKey = `analytics:${month}-${year}:${trendRange}:${distType}:${useCustomRange ? `${startDate}-${endDate}` : 'period'}`;
+    const cached = getCached<{
+      overview: AnalyticsOverview;
+      distribution: CategoryDistributionItem[];
+      distGrandTotal: number;
+      trends: MonthlyTrendItem[];
+    }>(cacheKey);
+
+    if (cached) {
+      setOverview(cached.overview);
+      setDistribution(cached.distribution);
+      setDistGrandTotal(cached.distGrandTotal);
+      setTrends(cached.trends);
+      setLoading(false);
+    }
+
     try {
       setErrorMsg('');
       const [ovRes, distRes, trendRes] = await Promise.all([
@@ -197,14 +214,23 @@ export function AnalyticsPage() {
         ),
       ]);
 
-      setOverview(ovRes.data);
-      setDistribution(distRes.data.items);
-      setDistGrandTotal(distRes.data.grandTotal);
-      setTrends(trendRes.data.trends);
+      const payload = {
+        overview: ovRes.data,
+        distribution: distRes.data.items,
+        distGrandTotal: distRes.data.grandTotal,
+        trends: trendRes.data.trends,
+      };
+      setOverview(payload.overview);
+      setDistribution(payload.distribution);
+      setDistGrandTotal(payload.distGrandTotal);
+      setTrends(payload.trends);
+      setCached(cacheKey, payload, 60_000);
     } catch (err) {
-      setErrorMsg(
-        err instanceof ApiError ? err.message : 'Unable to load analytics data.'
-      );
+      if (!cached) {
+        setErrorMsg(
+          err instanceof ApiError ? err.message : 'Unable to load analytics data.'
+        );
+      }
     } finally {
       setLoading(false);
     }
